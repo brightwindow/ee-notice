@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const PER = 15;
-const TITLE = {all: '전체공지', xs: '외부장학금', kos: '전국 장학금 전체목록', xc: '과학공모전', xo: '일반공모전', sch: '학교공지 장학금', con: '학교공지 공모전', cal: '학사일정', 102: '학부공지', pnu: '부산대공지', 301: '취업정보', 302: '대학원공지', 103: '학과소식'};
+const TITLE = {all: '전체공지', xs: '외부장학금', kos: '전국 장학금 전체목록', xc: '과학공모전', xo: '일반공모전', sch: '학교공지 장학금', con: '학교공지 공모전', cal: '학사일정', 102: '전기과공지', pnu: '부산대공지', 301: '취업정보', 302: '대학원공지', 103: '학과소식'};
 let posts = [], cal = [], soonCal = [], page = 1, query = '', slide = 0, timer = 0, paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // 배너에는 분류마다 가장 최근 글을 하나씩 건다
@@ -32,12 +32,12 @@ function go(i) {
 function boxes() {
   const row = (p, last) => el('li', '', link(p, '', el('span', 't', p.t), last === 'due' ? null : badge(p), last === 'due' ? dueMark(p) : el('time', '', p.day.slice(5))));
   const soon = posts.filter(p => !p.ext && p.due?.left >= 0).sort((x, y) => x.due.left - y.due.left).slice(0, 6);
-  $('pick').replaceChildren(...['xs', 'xc', 'sch', 'xo'].map(c => {
+  $('pick').replaceChildren(...MAIN.map(([c, name]) => {
     const more = el('a', '', '더보기 +'); more.href = '#' + c;
-    return el('div', c, el('h2', '', TITLE[c], more), el('ul', '', ...openOf(posts, c).slice(0, 5).map(p =>
+    return el('div', c, el('h2', '', name, more), el('ul', '', ...openOf(posts, c).slice(0, 5).map(p =>
       el('li', '', link(p, '', el('span', 'x', el('span', 't', p.s), el('span', 'm', meta(p))), badge(p), dueMark(p))))));
   }));
-  $('boxes').replaceChildren(...(soon.length ? [el('div', 'soon', el('h2', '', '마감 임박', el('small', '', '제목에 마감일이 적힌 공지')), el('ul', '', ...soon.map(p => row(p, 'due'))))] : []), ...ORDER.slice(4).filter(b => b !== '103').map(b => {
+  $('boxes').replaceChildren(...(soon.length ? [el('div', 'soon', el('h2', '', '마감 임박', el('small', '', '제목에 마감일이 적힌 공지')), el('ul', '', ...soon.map(p => row(p, 'due'))))] : []), ...['302', '103'].map(b => {
     const more = el('a', '', '더보기 +'); more.href = '#' + b;
     return el('div', '', el('h2', '', TITLE[b], more), el('ul', '', ...posts.filter(p => p.c === b).slice(0, 6).map(p => row(p))));
   }));

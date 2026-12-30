@@ -34,10 +34,10 @@ watchPosts(d => {
     el('time', '', e.on ? `${+e.to.slice(5, 7)}월 ${+e.to.slice(8)}일까지` : e.when))));
   $('sched').hidden = !d.soon.length;
   $('months').append(...calendar(d.cal));
-  $('duo').append(...['xs', 'xc', 'sch', 'xo'].map(c => {
+  $('duo').append(...MAIN.map(([c, name]) => {
     const more = el('button', '', '전체보기');
     more.type = 'button'; more.onclick = () => { tab = c; shown = 10; list(); $('list').scrollIntoView(); };
-    return el('div', c, el('h2', '', CAT[c], more), el('ul', '', ...openOf(posts, c).slice(0, 5)
+    return el('div', c, el('h2', '', name, more), el('ul', '', ...openOf(posts, c).slice(0, 5)
       .map(p => el('li', '', link(p, '', el('div', '', el('strong', '', p.s), el('small', '', meta(p))), p.due ? el('span', 'end', p.due.text) : null)))));
   }));
   const from = kst(30);

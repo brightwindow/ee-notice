@@ -1,7 +1,12 @@
 // 두 디자인이 함께 쓰는 데이터 처리
-const CAT = {xs: '외부장학금', xc: '과학공모전', xo: '일반공모전', sch: '학교공지 장학금', con: '학교공지 공모전', 102: '학부', pnu: '부산대', 301: '취업', 302: '대학원', 103: '학과소식'};
+const CAT = {xs: '외부장학금', xc: '과학공모전', xo: '일반공모전', sch: '학교공지 장학금', con: '학교공지 공모전', 102: '전기과', pnu: '부산대', 301: '취업', 302: '대학원', 103: '학과소식'};
 const ORDER = ['xs', 'xc', 'xo', 'sch', 'con', '102', 'pnu', '301', '302', '103'];
 const SELF = document.currentScript.src; // notices.json은 이 파일과 같은 폴더에 있다
+// 첫 화면 카드 순서와 이름. 학교공지를 맨 위에 둔다.
+const MAIN = [['102', '전기과 공지'], ['pnu', '부산대 공지'], ['xs', '외부장학금'], ['xc', '과학공모전'], ['sch', '학교공지 장학금'], ['con', '학교공지 공모전'], ['xo', '일반공모전'], ['301', '취업정보']];
+// 과학·공학 공모전 낱말 (external.mjs와 같게 둔다)
+const SCI = /과학|공학|기술|AI\b|AI[^a-z]|인공지능|NPU|반도체|로봇|로보틱스|Robot|소프트웨어|\bSW\b|데이터|해커톤|Hackathon|메이커톤|알고리즘|코딩|프로그래밍|보안|해킹|IoT|드론|자율주행|모빌리티|전기|전자|전력|에너지|스마트그리드|배터리|통신|발명|특허|수학|물리|화학|바이오|신약|탄소|WATER|Biosimulation|Scientific|캡스톤|메이커|\bIT\b|\bICT\b|앱\s*개발|게임\s*개발|SF\b/i;
+const ART = /영상|영화|광고|숏폼|UCC|웹툰|캐릭터|음악|작곡|CM송|노래|필름|브랜드|웹소설|포스터|홍보|마케팅|Marketing|디자인|Design|콘텐츠|건축|인문|크리스마스|포트폴리오|ETF|리서치|회계|문학|수기|에세이|사진|슬로건|네이밍|자소서|이벤트|굿즈|보드게임|로블록스|관광|벙커링|맛 어때|동화|신학|설교|어워즈|Awards|교정|베타테스터|서포터즈|가요|WAKEONE|기독|미술|전시/i;
 const HOME = 'https://eec.pusan.ac.kr';
 
 // 날짜는 모두 한국시간 문자열(YYYY-MM-DD HH:mm)로 비교한다
@@ -25,7 +30,7 @@ function category(board, title) {
   if (board === '103') return board;
   const t = title.replace(/장학재단|장학회/g, '');
   if (/장학|학자금/.test(t)) return 'sch'; // 외부 재단 장학금이라도 학교가 공지했으면 학교공지로 둔다
-  if (/공모|대회|해커톤|챌린지|challenge|콘테스트|아이디어/i.test(t) && !/학술대회|경기대회|결과|대비|설명회|수상|공모\s*과제|과제\s*공모/.test(t)) return 'con';
+  if (/공모|대회|해커톤|메이커톤|아이디어톤|챌린지|challenge|콘테스트|아이디어/i.test(t) && !/학술대회|경기대회|결과|대비|설명회|수상|공모\s*과제|과제\s*공모/.test(t)) return 'con';
   return board;
 }
 
@@ -46,11 +51,16 @@ const meta = p => p.ext ? p.note : [p.tag && p.tag !== '장학' ? p.tag : p.from
 function listOf(posts, c) {
   const list = posts.filter(p => p.c === c);
   if (!/^x/.test(c)) return list;
+  if (c === 'xc') { // 부산대·학과가 공지한 과학 공모전도 함께 보여 준다. 외부 목록에 같은 대회가 있으면 뺀다.
+    const key = t => t.replace(/\([^)]*\)|안내|개최|참가자|참가|모집/g, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase(), had = list.map(p => key(p.t));
+    for (const p of posts) if (p.c === 'con' && SCI.test(p.s) && !ART.test(p.s) && (p.due ? p.due.left >= 0 : p.day >= kst(45).slice(0, 10).replaceAll('-', '.')) && !had.some(k => k.includes(key(p.s))))
+      list.push({...p, tag: '', from: p.b === 'pnu' ? '부산대 공지' : '전기과 공지'});
+  }
   const rank = p => p.due ? (p.due.left >= 0 ? 0 : 2) : p.day >= kst(45).slice(0, 10).replaceAll('-', '.') ? 1 : 2;
   return list.sort((x, y) => rank(x) - rank(y) || (rank(x) === 0 ? x.due.left - y.due.left : y.day.localeCompare(x.day)));
 }
 // 첫 화면에 올릴 글: 지금 낼 수 있는 것만
-const openOf = (posts, c) => listOf(posts, c).filter(p => !p.narrow && !(p.due?.left < 0) && (p.due || c === 'sch' || c === 'con' || p.day >= kst(45).slice(0, 10).replaceAll('-', '.')));
+const openOf = (posts, c) => listOf(posts, c).filter(p => !p.narrow && !(p.due?.left < 0) && (p.due || !/^x/.test(c) || p.day >= kst(45).slice(0, 10).replaceAll('-', '.')));
 
 // 월별 전체 일정
 function calendar(cal) {
