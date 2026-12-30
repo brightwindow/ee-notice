@@ -19,7 +19,7 @@ if (now - out.allAt > 23 * H) {
   } catch (e) { console.error('전국 장학금 실패:', e.message, e.cause?.code || ''); }
 }
 useCensus(all.items);
-if (now - out.boardsAt > 23 * H) { found = await boards(); out.boardsAt = now; }
+if (now - out.boardsAt > (process.env.GITHUB_EVENT_NAME === "push" ? 0 : 23) * H) { found = await boards(); out.boardsAt = now; }
 const ext = await external(old.ext, found);
 const lines = l => '[\n' + l.map(x => JSON.stringify(x)).join(',\n') + '\n]';
 writeFileSync(FILE, `{"updatedAt":${JSON.stringify(at)},"boardsAt":${out.boardsAt},"allAt":${out.allAt},\n"boards":${lines(found)},\n"ext":${lines(ext)}}\n`);

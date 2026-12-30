@@ -18,7 +18,28 @@ export async function get(url, opt = {}) {
 export const SCI = /과학|공학|기술|AI\b|AI[^a-z]|인공지능|NPU|반도체|로봇|로보틱스|Robot|소프트웨어|\bSW\b|데이터|해커톤|Hackathon|메이커톤|알고리즘|코딩|프로그래밍|보안|해킹|IoT|드론|자율주행|모빌리티|전기|전자|전력|에너지|스마트그리드|배터리|통신|발명|특허|수학|물리|화학|바이오|신약|탄소|WATER|Biosimulation|Scientific|캡스톤|메이커|\bIT\b|\bICT\b|앱\s*개발|게임\s*개발|SF\b/i;
 const ART = /영상|영화|광고|숏폼|UCC|웹툰|캐릭터|음악|작곡|CM송|노래|필름|브랜드|웹소설|포스터|홍보|마케팅|Marketing|디자인|Design|콘텐츠|건축|인문|크리스마스|포트폴리오|ETF|리서치|회계|문학|수기|에세이|사진|슬로건|네이밍|자소서|이벤트|굿즈|보드게임|로블록스|관광|벙커링|맛 어때|동화|신학|설교|어워즈|Awards|교정|베타테스터|서포터즈|가요|WAKEONE|기독|미술|전시/i;
 const KID = /초등|유치|어린이|청소년|중학생|고등학생|중고생|올림피아드|WONDERCHILD|루브\s*골드버그|음악영재/i;
-const kind = t => SCI.test(t) && !ART.test(t) ? 'xc' : 'xo';
+const kind = (t, field) => (SCI.test(t) || field) && !ART.test(t) ? 'xc' : 'xo'; // field: 출처에서 과학·공학·IT 분야로 분류한 것
+export const CON = /공모전|경진대회|해커톤|메이커톤|아이디어톤|챌린지|콘테스트|경연대회|Challenge|Contest|Hackathon|설계대회|로봇대회|논문\s*공모|아이디어\s*공모|대국민\s*공모|작품\s*공모|작가\s*공모/i;
+const DONE = /결과|수상|입상|당선|선정작|선정자|합격|발표|시상식|성료|성황|명단|개최했|수여|대상\s*(수상|선정)|쾌거|우승|준우승|1위|장관상|연구팀|교수|종료|취소|전시회|후기|입찰|용역|낙찰|심사위원|서포터즈|설명회|파견|워크숍|캠프|특강|교육생|부트캠프|견학|채용/;
+const OPEN = /전국|국내(외)?\s*(소재\s*)?(4년제\s*)?대학|대국민|전\s?국민|온\s?국민|국민\s*누구나|누구나|일반인|국내외|대학\(원\)생|대학생\s*및\s*대학원생|대학생\s*또는/;
+const INNER = /본교|교내|재학생\s*대상|우리\s*대학|재학생\s*(및|또는)?\s*휴학생|학년도|학부생\s*대상|비교과/;
+// 본문에서 접수 마감일을 찾는다. "접수기간 2026.12.1 ~ 2027.1.10" 꼴만 믿는다.
+export function period(t, now = today()) {
+  t = t.replace(/[’‘'`](\d\d)\s*[.년]/g, '20$1.');
+  const D = '(?:(20\\d\\d)\\s*[.년\\/-]\\s*)?(\\d{1,2})\\s*[.월\\/-]\\s*(\\d{1,2})(?!\\d)';
+  const L = '(?:접수|모집|신청|응모|공모|참가\\s*신청|제출|참가\\s*접수|작품\\s*접수)\\s*(?:기간|기한|마감|일정|일시|마감일)?';
+  let best = null;
+  for (const m of t.matchAll(new RegExp(L + '[^0-9]{0,24}' + D + '[^~∼～–—]{0,24}[~∼～–—-]\\s*[^0-9]{0,10}' + D, 'g'))) {
+    let y = +(m[4] || m[1] || now.slice(0, 4)); if (!m[4] && m[1] && +m[5] < +m[2]) y++; if (!m[4] && !m[1] && +m[5] < +now.slice(5, 7) - 6) y++;
+    if (+m[5] < 1 || +m[5] > 12 || +m[6] < 1 || +m[6] > 31) continue;
+    best = `${y}-${m[5].padStart(2, '0')}-${m[6].padStart(2, '0')}`; if (best >= now) break;
+  }
+  if (best) return best;
+  const n = t.match(new RegExp('(?:접수|모집|신청|응모|제출)\\s*(?:마감일?|기한|기간)[^0-9]{0,16}' + D + '\\s*[^0-9~]{0,12}[^0-9~]{0,20}(?:까지|마감|$)'));
+  if (!n) return null;
+  const y = +(n[1] || now.slice(0, 4)) + (!n[1] && +n[2] < +now.slice(5, 7) - 6 ? 1 : 0);
+  return +n[2] < 1 || +n[2] > 12 || +n[3] < 1 || +n[3] > 31 ? null : `${y}-${n[2].padStart(2, '0')}-${n[3].padStart(2, '0')}`;
+}
 
 // 공공데이터포털의 전국 장학금 전체 목록(월 1회 갱신, 이용허락범위 제한 없음)
 function csv(t) {
@@ -54,7 +75,7 @@ export async function census() {
 let ALL = [];
 export const useCensus = l => { ALL = l || []; };
 
-// 게시판 80곳에서 "마감일이 제목에 적힌" 장학 공고만 줍는다. robots.txt가 막은 곳은 읽지 않는다.
+// 게시판에서 "마감일이 제목에 적힌" 장학 공고만 줍는다. robots.txt가 막은 곳은 읽지 않는다.
 export async function allowed(url) {
   const u = new URL(url);
   let t; try { t = await get(u.origin + '/robots.txt'); } catch { return true; }
@@ -82,16 +103,34 @@ export function deadline(t, now = today()) {
 }
 import {readFileSync} from 'node:fs';
 export async function boards() {
-  const list = JSON.parse(readFileSync(new URL('./boards.json', import.meta.url), 'utf8')), out = [], stat = {읽음: 0, 막힘: 0, 실패: 0}, bad = [];
+  const file = f => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
+  const list = [...file('./boards.json'), ...file('./contest-boards.json')], out = [], stat = {읽음: 0, 막힘: 0, 실패: 0}, bad = [], ok = new Set(), tally = {대회글: 0, 마감모름: 0, 지남: 0, 교내용: 0};
+  const contest = async (b, title, href) => {
+    title = title.replace(/\s+(작성일|등록일|조회수?|작성자|HITS?)\b.*$/i, '').replace(/\s+20\d\d[.-]\s?\d\d?[.-]\s?\d\d?\.?(\s.*)?$/, '').replace(/^(공지|일반|행사|모집|안내|대외|새글|HOT|N|\d+)\s+/, '').trim();
+    if (title.length < 9 || !CON.test(title) || DONE.test(title) || KID.test(title) || /20(1\d|2[0-5])/.test(title)) return;
+    if (out.some(q => q.k !== 'xs' && similar(q.title, title) > .85)) return;
+    tally.대회글++;
+    let to = deadline(title), body = '';
+    if (href && !/\.(pdf|hwpx?|zip|jpe?g|png)$/i.test(href)) try { if (await allowed(href)) body = strip((await get(href)).replace(/<(script|style|nav|header|footer)[\s\S]*?<\/\1>/gi, ' ')); } catch {}
+    to ||= period(body);
+    if (!to) { tally.마감모름++; return; }
+    if (to < today() || to > plus(300)) { tally.지남++; return; }
+    if (b.type === '대학') { const i = body.indexOf(title.slice(0, 12)), near = title + ' ' + body.slice(Math.max(0, i), Math.max(0, i) + 3500); if (!OPEN.test(near) || (INNER.test(title) && !/전국|대국민/.test(title))) { tally.교내용++; return; } }
+    const clean = title.replace(/^(\s*\[[^\]]*\])+\s*/, '').replace(/\s*\(?[~∼]\s*[\d.\/월일\s()월화수목금토일:까지]+\)?\s*$/, '').replace(/\s*(참가(자|팀)?\s*)?(모집\s*)?(개최\s*)?(공고|안내|알림|홍보)(\s*및\s*홍보)?(\s*(요청|협조))?\s*$/, '').trim(), host = title.match(/^\[([^\]]{2,20})\]/)?.[1];
+    out.push({k: kind(title), id: 'g' + Buffer.from(clean).toString('base64url').slice(-16), title: clean.length > 6 ? clean : title, org: b.type === '대학' ? (/공모|행사|모집|안내|공지|교외|홍보/.test(host || '') ? '' : host || '') : b.name, note: '', to, url: href || b.url, src: b.name + ' 공지', via: '게시판'});
+  };
   const one = async b => {
     try {
       if (!await allowed(b.url)) { stat.막힘++; return; }
       const h = await get(b.url);
-      stat.읽음++;
+      stat.읽음++; ok.add(b.name);
+      const todo = [];
       for (const m of h.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)) {
         const t = strip(m[2]).replace(/새글|첨부파일|\bNEW\b|\bnew\b/g, '').trim(), full = strip(m[1].match(/title="([^"]*)"/)?.[1] || '');
         const title = (full.length > t.length && full.includes(t.slice(0, 8)) ? full : t).replace(/\s*(자세히 보기|새창.*)$/, '');
-        if (title.length < 8 || title.length > 140 || !/장학/.test(title)) continue;
+        if (title.length < 8 || title.length > 190) continue;
+        if (CON.test(title) && !/장학생|장학금/.test(title)) { const x = m[1].match(/href=["']([^"']*)["']/)?.[1].replace(/&amp;/g, '&') || ''; let u = ''; try { if (x && !/^(javascript|#)/i.test(x)) u = new URL(x, b.url).href; } catch {} if (todo.length < 15 && !todo.some(q => q[1] === u && u)) todo.push([title, u]); continue; }
+        if (title.length > 140 || !/장학/.test(title)) continue;
         if (b.type === '대학' && (!/재단|장학회|㈜|\(주\)|교외|시민|군민|도민/.test(title) || /국가장학|한국장학재단|국가근로|교내|발전기금|동문/.test(title))) continue;
         const to = deadline(title); if (!to || to < today()) continue;
         const href = m[1].match(/href="([^"]*)"/)?.[1].replace(/&amp;/g, '&') || '';
@@ -100,10 +139,13 @@ export async function boards() {
         if (out.some(q => q.id === id)) continue;
         out.push({k: 'xs', id, title: title.replace(/^\[[^\]]*\]\s*/, '').replace(/\s*\([^()]*\d[^()]*(\([^()]*\)[^()]*)*\)?\s*$/, '').replace(/\s*안내\s*$/, '').trim(), org: b.type === '재단' ? b.name : '', note: '', to, url, src: b.name + (b.type === '대학' ? ' 공지' : ''), via: '게시판'});
       }
+      for (const [t, u] of todo) await contest(b, t, u);
     } catch (e) { stat.실패++; bad.push(b.name + ' ' + (e.cause?.code || e.message)); }
   };
-  for (let i = 0; i < list.length; i += 6) await Promise.all(list.slice(i, i + 6).map(one));
-  console.log('게시판', list.length + '곳:', JSON.stringify(stat), '→', out.length + '건', '/ 실패:', bad.slice(0, 40).join(', '));
+  for (let i = 0; i < list.length; i += 24) await Promise.all(list.slice(i, i + 24).map(b => Promise.race([one(b), wait(12e4)])));
+  console.log('대회 글', JSON.stringify(tally), '→ 과학', out.filter(p => p.k === 'xc').length, '일반', out.filter(p => p.k === 'xo').length);
+  boards.count = ok.size;
+  console.log('게시판', list.length + '개, 읽은 기관', ok.size + '곳:', JSON.stringify(stat), '→', out.length + '건', '/ 실패:', bad.slice(0, 40).join(', '));
   return out;
 }
 
@@ -148,6 +190,74 @@ const SRC = {
     }
     return out;
   },
+  async '씽굿'() {
+    const out = [];
+    for (let p = 1; p <= 12; p++) {
+      const j = JSON.parse(await get('https://www.thinkcontest.com/thinkgood/user/contest/subList.do', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({searchStatus: 'Y', currentPageNo: p, recordsPerPage: 50})}));
+      const l = j.listJsonData || []; if (!l.length) break;
+      for (const v of l) {
+        const title = strip(v.program_nm).replace(/^\ufeff/, ''), to = String(v.finish_dt || '').slice(0, 10), who = v.enter_qualified_nm || '';
+        if (!/^\d{4}-/.test(to) || to < today() || KID.test(title) || (who && !/대학|제한 ?없음|일반인/.test(who))) continue;
+        const sch = /장학생|장학금/.test(title);
+        out.push({k: sch ? 'xs' : kind(title, /과학|소프트웨어/.test(v.contest_field_nm || '')), id: 't' + v.contest_pk, title, org: strip(v.host_company), note: '', to, url: 'https://www.thinkcontest.com/thinkgood/user/contest/view.do?contest_pk=' + v.contest_pk});
+      }
+    }
+    return out;
+  },
+  async '씽유'() {
+    const out = [], skip = [];
+    for (let p = 1, live = 1; live && p <= 12; p++) {
+      const buf = await get(`https://thinkyou.co.kr/contest/?page=${p}&pagesize=45`); live = 0;
+      for (const b of buf.split(/<div class="title">/).slice(1)) {
+        const id = b.match(/\/contest\/(\d+)\//)?.[1], title = strip(b.match(/<h3>([\s\S]*?)<\/h3>/)?.[1]), d = b.match(/~\s*(\d\d)-(\d\d)-(\d\d)/);
+        if (!id || !title || !d) continue;
+        const to = `20${d[1]}-${d[2]}-${d[3]}`; if (to < today()) continue; live = 1;
+        if (KID.test(title) || out.some(q => q.id === 'y' + id)) continue;
+        out.push({k: /장학생|장학금/.test(title) ? 'xs' : kind(title), id: 'y' + id, title, org: strip(b.match(/<dd>\s*주최\s*:([\s\S]*?)<\/dd>/)?.[1]), note: '', to, url: `https://thinkyou.co.kr/contest/${id}/`});
+      }
+    }
+    return out;
+  },
+  async '캠퍼스픽'() {
+    const out = [];
+    for (let o = 0; o < 600; o += 20) {
+      const l = JSON.parse(await get('https://api2.campuspick.com/find/activity/list', {method: 'POST', body: new URLSearchParams({target: '1', limit: '20', offset: String(o), categoryId: '0'})})).result?.activities || [];
+      let live = 0;
+      for (const v of l) {
+        if (!(v.endDate >= today())) continue; live = 1;
+        const title = strip(v.title); if (KID.test(title)) continue;
+        out.push({k: /장학생|장학금/.test(title) ? 'xs' : kind(title, (v.categories || []).join() === '108'), id: 'p' + v.id, title, org: strip(v.company), note: '', to: v.endDate, url: 'https://www.campuspick.com/contest/view?id=' + v.id});
+      }
+      if (!live) break;
+    }
+    return out;
+  },
+  async '데이콘'() {
+    const h = await get('https://dacon.io/competitions'), out = [];
+    for (const m of h.matchAll(/cpt_id:(\d+),[\s\S]*?name:"((?:[^"\\]|\\.)*)"[\s\S]*?period_end:"(\d{4}-\d\d-\d\d)/g)) if (m[3] >= today()) out.push({k: 'xc', id: 'n' + m[1], title: JSON.parse('"' + m[2] + '"'), org: '데이콘', note: '', to: m[3], url: `https://dacon.io/competitions/official/${m[1]}/overview/`});
+    if (!/cpt_id:\d+/.test(h)) throw new Error('목록 형식이 바뀜');
+    out.none = true; return out;
+  },
+  async 'AI팩토리'() {
+    const out = [], h = await get('https://aifactory.space/ko/competition');
+    for (const b of h.split(/<a [^>]*href="\/ko\/competitions\//).slice(1)) {
+      const id = b.match(/^\d+/)?.[0], t = b.slice(0, b.indexOf('</a>')).replace(/<!--[\s\S]*?-->/g, ''), d = [...t.matchAll(/(20\d\d)\.(\d\d)\.(\d\d)/g)].at(-1), ps = [...t.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map(m => strip(m[1])).filter(x => x && !/^(경진대회|진행중|진행예정|참가 접수중|접수중|종료|마감|상시)$/.test(x));
+      if (!id || !d || !ps[0]) continue; const to = d.slice(1).join('-');
+      if (to < today() || /교육|강의|설문/.test(ps[0]) || KID.test(ps[0]) || out.some(q => q.id === 'f' + id)) continue;
+      out.push({k: 'xc', id: 'f' + id, title: ps[0], org: ps[1] === ps[0] ? '' : ps[1] || '', note: '', to, url: 'https://aifactory.space/ko/competitions/' + id});
+    }
+    return out;
+  },
+  async '내 손안에 서울'() {
+    const out = [];
+    for (let p = 1; p <= 3; p++) for (const b of (await get('https://mediahub.seoul.go.kr/competition/competitionList.do?pageIndex=' + p)).split(/href="\/gongmo\//).slice(1)) {
+      const id = b.match(/^\d+/)?.[0], ps = [...b.slice(0, b.indexOf('</a>')).matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map(m => strip(m[1])), d = ps[1]?.match(/~\s*(\d{4})\.(\d\d)\.(\d\d)/);
+      if (!id || !d) continue; const to = d.slice(1, 4).join('-'), title = ps[0];
+      if (to < today() || to > plus(365) || KID.test(title) || /미술작품|작품\s*제작/.test(title) || out.some(q => q.id === 'm' + id)) continue;
+      out.push({k: kind(title), id: 'm' + id, title, org: '서울특별시', note: '', to, url: 'https://mediahub.seoul.go.kr/gongmo/' + id});
+    }
+    return out;
+  },
   async '콘테스트코리아'() {
     const out = [], skip = [];
     for (const c of ['030310001', '031410001', '030110001', '030210001', '030610001', '030910001', '031210001', '031610001', '031810001', '030810001']) for (let p = 1, live = 1; live && p <= 8; p++) {
@@ -183,7 +293,7 @@ const SRC = {
         if (!a?.recruitCloseAt || out.has(a.id)) continue;
         const title = strip(a.title), sch = /장학생|장학금/.test(title);
         if (KID.test(title) || (sch && /오디션/.test(title))) continue;
-        out.set(a.id, {k: sch ? 'xs' : kind(title), id: 'l' + a.id, title, org: strip(a.organizationName), note: '',
+        out.set(a.id, {k: sch ? 'xs' : kind(title, cat), id: 'l' + a.id, title, org: strip(a.organizationName), note: '',
           to: new Date(a.recruitCloseAt + 9 * 36e5).toISOString().slice(0, 10), url: 'https://linkareer.com/activity/' + a.id});
       }
     }
@@ -217,7 +327,7 @@ const SRC = {
         if (!id || !title || !to || !/접수|임박/.test(day)) continue;
         live = 1;
         if (KID.test(title) || /자격증|수강/.test(title) || out.some(q => q.id === 'w' + id)) continue;
-        out.push({k: kind(title), id: 'w' + id, title, org: strip(li.match(/class="organ">([\s\S]*?)<\/div>/)?.[1]), note: '', to, url: `https://www.wevity.com/?c=find&s=1&gub=1&cidx=${c}&gbn=view&gp=1&ix=${id}`});
+        out.push({k: kind(title, c === 22 || c === 20 || c === 21), id: 'w' + id, title, org: strip(li.match(/class="organ">([\s\S]*?)<\/div>/)?.[1]), note: '', to, url: `https://www.wevity.com/?c=find&s=1&gub=1&cidx=${c}&gbn=view&gp=1&ix=${id}`});
       }
     }
     return out;
@@ -252,7 +362,7 @@ export async function external(old = [], extra = []) {
     try {
       const l = await Promise.race([run(), new Promise((_, no) => setTimeout(() => no(new Error('5분 초과')), 3e5).unref())]);
       console.log(src, l.length + '건', Math.round((Date.now() - t0) / 1000) + '초');
-      if (!l.length) throw new Error('하나도 읽지 못함');
+      if (!l.length && !l.none) throw new Error('하나도 읽지 못함');
       if (l.skip) skip.push(...l.skip);
       found.push(...l.map(p => ({...p, src})));
       log.push(`${src} ${l.length}`);

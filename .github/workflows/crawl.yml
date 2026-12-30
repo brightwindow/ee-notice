@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [external.mjs, crawl.mjs, boards.json, .github/workflows/crawl.yml]
+    paths: [external.mjs, crawl.mjs, boards.json, contest-boards.json, .github/workflows/crawl.yml]
 permissions:
   contents: write
 concurrency:
