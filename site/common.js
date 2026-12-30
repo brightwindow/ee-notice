@@ -39,6 +39,9 @@ function due(title, posted) {
   return {left, text: left < 0 ? '마감' : left === 0 ? '오늘 마감' : `${+m[2]}/${+m[3]} 마감`};
 }
 
+// 첫 화면 목록의 아랫줄: 부서 · 등록일
+const meta = p => [p.tag && p.tag !== '장학' ? p.tag : p.from, p.md].join(' · ');
+
 // 월별 전체 일정
 function calendar(cal) {
   const months = new Map();

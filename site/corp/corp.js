@@ -26,8 +26,6 @@ document.querySelectorAll('header nav a[data-b]').forEach(a => a.onclick = e => 
 
 loadPosts().then(d => {
   posts = d.posts;
-  const main = posts.filter(p => p.b !== '103'), last = main[0];
-  if (last) $('strip').append(link(last, '', el('b', '', last.t), el('span', '', '바로가기')));
   $('sched').append(...d.soon.slice(0, 4).map(e => el('li', '', el('b', e.on ? 'on' : '', e.badge), el('strong', '', e.short),
     el('time', '', e.on ? `${+e.to.slice(5, 7)}월 ${+e.to.slice(8)}일까지` : e.when))));
   $('sched').hidden = !d.soon.length;
@@ -36,7 +34,7 @@ loadPosts().then(d => {
     const more = el('button', '', '전체보기');
     more.type = 'button'; more.onclick = () => { tab = c; shown = 10; list(); $('list').scrollIntoView(); };
     return el('div', c, el('h2', '', CAT[c], more), el('ul', '', ...posts.filter(p => p.c === c && !(p.due?.left < 0)).slice(0, 5)
-      .map(p => el('li', '', link(p, '', el('strong', '', p.t), el('span', p.due ? 'end' : '', p.due ? p.due.text : p.day.slice(5)))))));
+      .map(p => el('li', '', link(p, '', el('div', '', el('strong', '', p.s), el('small', '', meta(p))), p.due ? el('span', 'end', p.due.text) : null)))));
   }));
   const from = kst(30);
   $('stat').append(...ORDER.slice(0, 6).map(b => {

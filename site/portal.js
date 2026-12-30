@@ -1,10 +1,6 @@
 const $ = id => document.getElementById(id);
 const PER = 15;
 const TITLE = {all: '전체공지', sch: '장학금', con: '공모전', cal: '학사일정', 102: '학부공지', pnu: '부산대공지', 301: '취업정보', 302: '대학원공지', 103: '학과소식'};
-const COLOR = [ // 배경, 글자, 옆면, 큰 글씨
-  ['#ffcf3f', '#151515', '#ff8a3c', '#ffffff59'], ['#0d5c4a', '#ffffff', '#0a4638', '#ffffff1f'], ['#8fd3f7', '#101820', '#2f7fe0', '#ffffff47'],
-  ['#ff8f7a', '#1a1010', '#e8503f', '#ffffff45'], ['#26336e', '#ffffff', '#1a2453', '#ffffff1f'],
-];
 let posts = [], cal = [], soonCal = [], page = 1, query = '', slide = 0, timer = 0, paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // 배너에는 분류마다 가장 최근 글을 하나씩 건다
@@ -20,11 +16,9 @@ function hero() {
     b.type = 'button'; b.setAttribute('aria-pressed', i === slide); b.onclick = () => go(i);
     return b;
   }));
-  const [c, k, s, w] = COLOR[slide], ban = $('ban');
-  ban.style.cssText = `--c:${c};--k:${k};--s:${s};--w:${w}`;
+  const ban = $('ban');
   const btn = (t, label, f) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = f; return b; };
-  ban.replaceChildren(el('div', 'side'), el('div', 'word', CAT[p.c]),
-    link(p, '', el('span', 'tags', el('i', '', CAT[p.c]), p.tag ? el('i', '', p.tag) : null), el('strong', '', p.s), el('span', 'd', p.md + ' 등록' + (p.due ? ' · ' + p.due.text : ''))),
+  ban.replaceChildren(link(p, '', el('span', 'tags', el('i', '', CAT[p.c]), p.tag ? el('i', '', p.tag) : null), el('strong', '', p.s), el('span', 'd', p.md + ' 등록' + (p.due ? ' · ' + p.due.text : ''))),
     el('div', 'ctl', btn('‹', '이전', () => go(slide - 1)), el('span', '', `${slide + 1} / ${top.length}`), btn('›', '다음', () => go(slide + 1)),
       btn(paused ? '재생' : '정지', paused ? '자동 넘김 시작' : '자동 넘김 정지', () => { paused = !paused; go(slide); })));
 }
@@ -40,8 +34,8 @@ function boxes() {
   const soon = posts.filter(p => p.due?.left >= 0).sort((x, y) => x.due.left - y.due.left).slice(0, 6);
   $('pick').replaceChildren(...['sch', 'con'].map(c => {
     const more = el('a', '', '더보기 +'); more.href = '#' + c;
-    return el('div', c, el('h2', '', TITLE[c], more), el('ul', '', ...posts.filter(p => p.c === c && !(p.due?.left < 0)).slice(0, 6).map(p =>
-      el('li', '', link(p, '', el('span', 't', p.t), badge(p), p.due ? dueMark(p) : el('time', '', p.day.slice(5)))))));
+    return el('div', c, el('h2', '', TITLE[c], more), el('ul', '', ...posts.filter(p => p.c === c && !(p.due?.left < 0)).slice(0, 5).map(p =>
+      el('li', '', link(p, '', el('span', 'x', el('span', 't', p.s), el('span', 'm', meta(p))), badge(p), dueMark(p))))));
   }));
   $('boxes').replaceChildren(...(soon.length ? [el('div', 'soon', el('h2', '', '마감 임박', el('small', '', '제목에 마감일이 적힌 공지')), el('ul', '', ...soon.map(p => row(p, 'due'))))] : []), ...ORDER.slice(2).map(b => {
     const more = el('a', '', '더보기 +'); more.href = '#' + b;
