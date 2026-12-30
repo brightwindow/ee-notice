@@ -10,21 +10,27 @@ async function site([name, host]) {
   let base, h;
   for (const p of ['https://', 'http://']) { try { base = p + host + '/'; if (!await allowed(base)) { res.robots++; return console.log('X\t' + name + '\trobots'); } h = await get(base); break; } catch (e) { h = null; var err = e.cause?.code || e.message; } }
   if (h == null) { res.fail++; return console.log('X\t' + name + '\t' + err); }
-  // 첫 화면이 이동만 시키는 경우
-  for (let i = 0; i < 2 && h.length < 4000; i++) { const r = h.match(/(?:url=|location(?:\.href)?\s*=\s*|location\.replace\()\s*["']?([^"'>\s;)]+)/i)?.[1]; if (!r) break; try { base = new URL(r, base).href; h = await get(base); } catch { break; } }
+  // 첫 화면이 이동만 시키거나 틀(frame)만 있는 경우
+  const thin = h => links(h, base).size < 8;
+  for (let n = 0; n < 4 && thin(h); n++) { const r = h.match(/(?:url\s*=|location(?:\.href)?\s*=|location\.(?:replace|assign)\(|<i?frame[^>]*src\s*=)\s*["'`]*\s*([^"'`>\s;)]+)/i)?.[1]; if (!r) break; try { base = new URL(r, base).href; h = await get(base); } catch { break; } }
+  if (thin(h)) for (const p of ['index.do', 'main.do', 'kor/main.do', 'main/index.do', 'kr/index.do', 'main/', 'kor/', 'ko/', 'web/index.do', 'www/index.do', 'index.html', 'main/main.do']) { try { const u = 'https://' + host + '/' + p, x = await get(u); if (links(x, u).size >= 8) { base = u; h = x; break; } } catch {} }
   const root = host.split('/')[0].replace(/^www\./, '').split('.').slice(-3).join('.');
   const cand = [];
-  const pick = (h, b) => { for (const [u, t] of links(h, b)) { if (!new URL(u).hostname.endsWith(root) || /\.(pdf|hwp|zip|jpg|png)$/i.test(u) || t.length > 24) continue; const s = MENU.find(x => x[0].test(t))?.[1]; if (s && !cand.some(c => c.u === u)) cand.push({u, t, s}); } };
+  const pick = (h, b) => { for (const [u, t] of links(h, b)) { if (!new URL(u).hostname.endsWith(root) || /\.(pdf|hwp|zip|jpg|png)$/i.test(u) || t.length > 30) continue; const s = MENU.find(x => x[0].test(t))?.[1]; if (s && !cand.some(c => c.u === u)) cand.push({u, t, s}); } };
   pick(h, base); cand.push({u: base, t: '첫 화면', s: 2});
   cand.sort((a, b) => b.s - a.s);
   const hits = [];
-  for (const c of cand.slice(0, 10)) { try { if (!await allowed(c.u)) continue; const b = c.u === base ? h : await get(c.u); const ts = [...links(b, c.u).values()].filter(t => t.length > 11 && CON.test(t)); if (ts.length) hits.push({n: ts.length, u: c.u, t: c.t, ex: ts.slice(0, 2).map(x => x.slice(0, 50)), key: ts.slice(0, 3).join()}); } catch {} }
-  hits.sort((a, b) => b.n - a.n);
-  const best = hits.filter((x, i) => hits.findIndex(y => y.key === x.key) === i).slice(0, 2);
-  if (!best.length) { res.none++; return console.log('X\t' + name + '\t글 없음 (메뉴 ' + cand.length + ', ' + h.length + '자)'); }
+  for (const c of cand.slice(0, 12)) { try { if (!await allowed(c.u)) continue; const b = c.u === base ? h : await get(c.u), all = [...links(b, c.u)].filter(([u, t]) => t.length > 13), ts = all.map(x => x[1]).filter(t => CON.test(t));
+    // 글 목록인지: 긴 제목 링크가 여럿이고 주소 모양이 같은 것
+    const shape = {}; for (const [u] of all) { const k = u.replace(/\d+/g, '#'); shape[k] = (shape[k] || 0) + 1; } const list = Math.max(0, ...Object.values(shape));
+    if (ts.length || (c.u !== base && list >= 6)) hits.push({n: ts.length, list, u: c.u, t: c.t, ex: ts.slice(0, 1).map(x => x.slice(0, 45)), key: all.slice(0, 40).map(x => x[0]).sort().slice(-5).join()}); } catch {} }
+  hits.sort((a, b) => b.n - a.n || b.list - a.list);
+  const best = hits.filter((x, i) => hits.findIndex(y => y.key === x.key) === i).slice(0, 3);
+  if (!best.length) { res.none++; return console.log('X\t' + name + '\t목록 없음 (메뉴 ' + cand.length + ', 링크 ' + links(h, base).size + ', ' + h.length + '자)'); }
   res.ok++; for (const b of best) console.log('OK\t' + JSON.stringify({name, url: b.u, n: b.n, menu: b.t, ex: b.ex}));
 }
 let i = 0;
-await Promise.all(Array.from({length: 16}, async () => { while (i < seeds.length) { const s = seeds[i++]; await Promise.race([site(s).catch(e => console.log('X\t' + s[0] + '\t' + e.message)), new Promise(r => setTimeout(r, 15e4))]); } }));
+await Promise.all(Array.from({length: 24}, async () => { while (i < seeds.length) { const s = seeds[i++]; await Promise.race([site(s).catch(e => console.log('X\t' + s[0] + '\t' + e.message)), new Promise(r => setTimeout(r, 24e4))]); } }));
+for (const [u, re] of [['https://aifactory.space/ko/competition', /참가 접수|접수중|진행중/], ['https://devevent.app/', /해커톤|공모전/], ['https://mediahub.seoul.go.kr/competition/competitionList.do', /~ 20/], ['https://www.gicon.or.kr/menu.es?mid=a10109020100', /공모전</]]) { try { const h = (await get(u)).replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, '').replace(/ (class|style)="[^"]*"/g, '').replace(/\s+/g, ' '); const i = h.slice(3000).search(re) + 3000; console.log('RAW\t' + u + '\t' + h.length + '\t' + h.slice(Math.max(0, i - 200), i + 2200)); } catch (e) { console.log('RAW\t' + u + '\t' + e.message); } }
 console.log('합계', seeds.length, JSON.stringify(res));
 process.exit(0);
