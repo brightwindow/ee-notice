@@ -1,5 +1,4 @@
 // 학과 홈페이지 RSS를 읽어 site/notices.json을 갱신한다. 실행: node update.mjs
-import {external, sources, census, useCensus, boards} from './external.mjs';
 import {readFileSync, writeFileSync, appendFileSync} from 'node:fs';
 
 const BASE = process.env.BASE || 'https://eec.pusan.ac.kr';
@@ -98,29 +97,6 @@ try {
 } catch (e) {
   out.cal = old.cal || [];
   console.error('학사일정 실패:', e.message);
-}
-// 학교 밖: 공모전 사이트와 장학재단 실시간 목록은 3시간마다, 게시판 80곳과 전국 목록은 하루 한 번
-const ALLFILE = new URL('./site/scholarships.json', import.meta.url), H = 36e5, now = Date.now();
-for (const k of ['ext', 'boards']) out[k] = old[k] || [];
-for (const k of ['extAt', 'boardsAt', 'allAt']) out[k] = old[k] || 0;
-out.extSrc = old.extSrc;
-let all = {}; try { all = JSON.parse(readFileSync(ALLFILE, 'utf8')); } catch {}
-if (now - out.allAt > 23 * H) {
-  try {
-    const items = await census();
-    if (items.length < 500) throw new Error(items.length + '건뿐');
-    all = {updatedAt: out.updatedAt, items};
-    writeFileSync(ALLFILE, '{"updatedAt":' + JSON.stringify(all.updatedAt) + ',"items":[\n' + items.map(x => JSON.stringify(x)).join(',\n') + '\n]}\n');
-    console.log('전국 장학금', items.length + '건');
-  } catch (e) { console.error('전국 장학금 실패:', e.message, e.cause?.code || ''); }
-  out.allAt = now; changed = true;
-}
-useCensus(all.items);
-let fresh = false;
-if (now - out.boardsAt > 23 * H) { out.boards = await boards(); out.boardsAt = now; fresh = true; }
-if (fresh || now - out.extAt > 3 * H || old.extSrc !== sources) {
-  out.ext = await external(old.ext, out.boards);
-  out.extAt = now; out.extSrc = sources; changed = true;
 }
 if (failed === 5) { console.error('모든 게시판 실패'); process.exit(1); }
 writeFileSync(FILE, '{\n' + Object.entries(out).map(([k, v]) => `"${k}": ` + (Array.isArray(v)

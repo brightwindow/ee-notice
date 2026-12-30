@@ -24,20 +24,24 @@ document.querySelectorAll('header nav a[data-b]').forEach(a => a.onclick = e => 
   e.preventDefault(); tab = a.dataset.b; shown = 10; list(); $('list').scrollIntoView();
 });
 
-loadPosts().then(d => {
+let updated = '';
+setInterval(() => { if (updated) $('when').textContent = ago(updated); }, 20000);
+watchPosts(d => {
+  updated = d.updated;
+  ['sched', 'months', 'duo', 'stat', 'dock'].forEach(i => $(i).replaceChildren());
   posts = d.posts;
   $('sched').append(...d.soon.slice(0, 4).map(e => el('li', '', el('b', e.on ? 'on' : '', e.badge), el('strong', '', e.short),
     el('time', '', e.on ? `${+e.to.slice(5, 7)}월 ${+e.to.slice(8)}일까지` : e.when))));
   $('sched').hidden = !d.soon.length;
   $('months').append(...calendar(d.cal));
-  $('duo').append(...['xs', 'xc', 'sch', 'con'].map(c => {
+  $('duo').append(...['xs', 'xc', 'sch', 'xo'].map(c => {
     const more = el('button', '', '전체보기');
     more.type = 'button'; more.onclick = () => { tab = c; shown = 10; list(); $('list').scrollIntoView(); };
     return el('div', c, el('h2', '', CAT[c], more), el('ul', '', ...openOf(posts, c).slice(0, 5)
       .map(p => el('li', '', link(p, '', el('div', '', el('strong', '', p.s), el('small', '', meta(p))), p.due ? el('span', 'end', p.due.text) : null)))));
   }));
   const from = kst(30);
-  $('stat').append(...ORDER.slice(2, 8).map(b => {
+  $('stat').append(...ORDER.slice(3, 9).map(b => {
     const n = posts.filter(p => p.c === b && !p.ext && p.d >= from).length;
     return el('div', '', el('dt', '', CAT[b]), el('dd', '', String(n), el('small', '', '건')));
   }));
@@ -47,6 +51,6 @@ loadPosts().then(d => {
     $('dock').append(logo, el('p', '', u.t), a);
     new IntersectionObserver(([x]) => { $('dock').hidden = x.isIntersecting || x.boundingClientRect.top > 0; }).observe($('duo'));
   }
-  $('when').textContent = `마지막 업데이트 ${d.updated}`;
+  $('when').textContent = ago(d.updated);
   list();
 }).catch(() => { $('rows').append(el('li', 'no', '공지를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.')); $('more').hidden = true; });

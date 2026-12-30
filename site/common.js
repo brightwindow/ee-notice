@@ -1,9 +1,8 @@
 // 두 디자인이 함께 쓰는 데이터 처리
-const CAT = {xs: '외부장학금', xc: '과학공모전', sch: '교내장학금', con: '교내공모전', 102: '학부', pnu: '부산대', 301: '취업', 302: '대학원', 103: '학과소식'};
-const ORDER = ['xs', 'xc', 'sch', 'con', '102', 'pnu', '301', '302', '103'];
+const CAT = {xs: '외부장학금', xc: '과학공모전', xo: '일반공모전', sch: '학교공지 장학금', con: '학교공지 공모전', 102: '학부', pnu: '부산대', 301: '취업', 302: '대학원', 103: '학과소식'};
+const ORDER = ['xs', 'xc', 'xo', 'sch', 'con', '102', 'pnu', '301', '302', '103'];
 const SELF = document.currentScript.src; // notices.json은 이 파일과 같은 폴더에 있다
 const HOME = 'https://eec.pusan.ac.kr';
-const SCI = /과학|공학|기술|인공지능|AI|반도체|로봇|소프트웨어|데이터|해커톤|프로그래밍|코딩|보안|드론|자율주행|전기|전자|전력|에너지|발명|특허|신약|Challenge/;
 
 // 날짜는 모두 한국시간 문자열(YYYY-MM-DD HH:mm)로 비교한다
 const kst = (days = 0) => new Date(Date.now() + 9 * 36e5 - days * 864e5).toISOString().slice(0, 16).replace('T', ' ');
@@ -25,8 +24,8 @@ function link(post, cls, ...kids) {
 function category(board, title) {
   if (board === '103') return board;
   const t = title.replace(/장학재단|장학회/g, '');
-  if (/장학|학자금/.test(t)) return /재단|장학회|\(주\)|㈜/.test(title) && !/발전기금|국가장학|한국장학재단/.test(title) ? 'xs' : 'sch';
-  if (/공모|대회|해커톤|챌린지|challenge|콘테스트|아이디어/i.test(t) && !/학술대회|경기대회|결과|대비|설명회|수상|공모\s*과제|과제\s*공모/.test(t)) return SCI.test(t) ? 'xc' : 'con';
+  if (/장학|학자금/.test(t)) return 'sch'; // 외부 재단 장학금이라도 학교가 공지했으면 학교공지로 둔다
+  if (/공모|대회|해커톤|챌린지|challenge|콘테스트|아이디어/i.test(t) && !/학술대회|경기대회|결과|대비|설명회|수상|공모\s*과제|과제\s*공모/.test(t)) return 'con';
   return board;
 }
 
@@ -46,7 +45,7 @@ const meta = p => p.ext ? p.note : [p.tag && p.tag !== '장학' ? p.tag : p.from
 // 분류별 목록. 학교 밖 장학금·공모전은 마감이 가까운 순, 마감일을 모르는 글, 이미 마감된 글 순으로 둔다.
 function listOf(posts, c) {
   const list = posts.filter(p => p.c === c);
-  if (c !== 'xs' && c !== 'xc') return list;
+  if (!/^x/.test(c)) return list;
   const rank = p => p.due ? (p.due.left >= 0 ? 0 : 2) : p.day >= kst(45).slice(0, 10).replaceAll('-', '.') ? 1 : 2;
   return list.sort((x, y) => rank(x) - rank(y) || (rank(x) === 0 ? x.due.left - y.due.left : y.day.localeCompare(x.day)));
 }
@@ -65,10 +64,36 @@ function calendar(cal) {
     el('li', e.on ? 'on' : '', el('time', '', e.when), el('span', '', e.title), e.on || e.n <= 14 ? el('b', '', e.badge) : null)))));
 }
 
+// 전국 장학금 전체 목록(한국장학재단 공공데이터). 지금 모집 중인 것부터, 그다음은 지난 마감일을 기준으로 올해 다시 열릴 순서대로 둔다.
+let census;
+const loadAll = () => census ||= fetch(new URL('scholarships.json', SELF), {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
+  const today = kst().slice(0, 10), y = +today.slice(0, 4);
+  const next = e => { const t = `${y}${e.slice(4)}`; return Date.parse(t >= today ? t : `${y + 1}${e.slice(4)}`) || 9e15; };
+  return j.items.map(x => ({...x, open: x.e >= today && x.f <= today, soon: x.f > today, key: next(x.e)}))
+    .sort((a, b) => (b.open - a.open) || (b.soon - a.soon) || (a.open ? a.e.localeCompare(b.e) : a.key - b.key));
+});
+
+// 화면을 열어 둔 동안 1분마다 새 데이터를 확인하고, 바뀌었으면 다시 그린다
+function watchPosts(apply) {
+  let last = '';
+  const tick = async () => {
+    try { const d = await loadPosts(); const k = d.updated + d.posts.length; if (k !== last) { last = k; apply(d); } return true; } catch (e) { if (!last) throw e; }
+  };
+  setInterval(() => { if (!document.hidden) tick(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  return tick();
+}
+// "3분 전 확인"
+function ago(updated) {
+  const m = Math.max(0, Math.round((Date.parse(kst().replace(' ', 'T') + 'Z') - Date.parse(updated.replace(' ', 'T') + 'Z')) / 6e4));
+  return m < 1 ? '방금 확인' : m < 60 ? m + '분 전 확인' : m < 1440 ? Math.floor(m / 60) + '시간 전 확인' : updated.slice(5) + ' 확인';
+}
+
 async function loadPosts() {
-  const r = await fetch(new URL('notices.json', SELF), {cache: 'no-cache'});
+  const [r, away0] = await Promise.all(['notices.json', 'external.json'].map(f => fetch(new URL(f, SELF), {cache: 'no-cache'})));
   if (!r.ok) throw new Error(r.status);
-  const j = await r.json(), since = kst(3).slice(0, 10), dup = new Set();
+  const j = await r.json(); if (away0.ok) j.ext = (await away0.json()).ext;
+  const since = kst(3).slice(0, 10), dup = new Set();
   const plain = t => t.replace(/^\[[^\]]*\]/, '').replace(/[^0-9A-Za-z가-힣]/g, '');
   const notices = ['102', '301', '302', '103', 'pnu'].flatMap(b => (j[b] || []).filter(p => /^\d+$/.test(p.id)).map(p => {
     const m = p.title.match(/^\[([^\]]{1,20})\]\s*(.+)$/);
@@ -90,17 +115,13 @@ async function loadPosts() {
     const left = Math.round((Date.parse(p.to) - Date.parse(kst().slice(0, 10))) / 864e5), md = `${+p.to.slice(5, 7)}/${+p.to.slice(8)}`;
     return {
       ext: true, b: 'ext', c: p.k, from: p.src, id: p.id, d: p.to, t: p.title, s: p.title, tag: '', day: p.to.replaceAll('-', '.'), md: '',
-      note: [p.note || p.org, p.src].filter(Boolean).join(' · '), isNew: left >= 0 && p.seen >= since,
+      note: [p.note || (p.title.includes(p.org) ? '' : p.org), p.area && '지역: ' + p.area, p.major, p.src].filter(Boolean).join(' · '), isNew: left >= 0 && p.seen >= since,
       due: {left, text: left < 0 ? '마감' : left === 0 ? '오늘 마감' : md + ' 마감'}, url: /^https:\/\//.test(p.url) ? p.url : '#',
       // 특정 대상만 낼 수 있는 장학금은 첫 화면에 올리지 않는다
-      narrow: /외국인|다문화|탈북|북한이탈|글로벌\s*희망|대학원생|입학예정|경영|경제|농업|농장|간호|건설근로자/.test(p.title + p.note),
+      narrow: (p.area && !/부산|경남|경상남도|울산|전국/.test(p.area)) || !!p.major || /외국인|다문화|탈북|북한이탈|글로벌\s*희망|대학원생|입학예정|경영|경제|농업|농장|간호|건설근로자|교역자|신학|의약|약학|의대|탈북|다문화|유학생|신입생|특기|예체능|음악|체육|자녀|국제대회|교통비/.test(p.title + p.note),
     };
   });
-  // 바깥 사이트에도 있는 글은 마감일이 있는 쪽만 남긴다
-  const bare = t => t.replace(/20\d\d(학년도|년도|년)?|제\s*\d+\s*[회기]|\([^)]*\)|\[[^\]]*\]/g, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase();
-  const pairs = t => new Set(Array.from({length: Math.max(0, t.length - 1)}, (_, i) => t.slice(i, i + 2)));
-  const close = (a, b) => { const x = pairs(bare(a)), y = pairs(bare(b)); return 2 * [...x].filter(v => y.has(v)).length / (x.size + y.size || 1) > .6; };
-  const posts = notices.filter(p => !(p.c === 'xs' || p.c === 'xc') || !away.some(q => q.c === p.c && close(p.t, q.t)));
+  const posts = notices;
   posts.push(...away);
   posts.sort((x, y) => y.day.localeCompare(x.day) || y.d.localeCompare(x.d) || y.id - x.id);
   const today = kst().slice(0, 10), days = d => Math.round((Date.parse(d) - Date.parse(today)) / 864e5);

@@ -1,0 +1,39 @@
+name: 학교 밖 전수 수집
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # 3시간마다
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [external.mjs, crawl.mjs, boards.json, .github/workflows/crawl.yml]
+permissions:
+  contents: write
+concurrency:
+  group: crawl
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      # 서강대 서버는 중간 인증서를 빼고 보낸다. 브라우저처럼 발급기관에서 받아 오되, 공인 루트로 검증된 것만 쓴다.
+      - name: 빠진 중간 인증서 준비
+        continue-on-error: true
+        run: |
+          H=www.sogang.ac.kr
+          openssl s_client -connect $H:443 -servername $H </dev/null 2>/dev/null | openssl x509 > leaf.pem
+          URL=$(openssl x509 -in leaf.pem -noout -text | sed -n 's/.*CA Issuers - URI://p' | head -1)
+          curl -fsS --max-time 20 "$URL" -o mid.der
+          openssl x509 -inform DER -in mid.der -out mid.pem 2>/dev/null || cp mid.der mid.pem
+          openssl verify mid.pem
+          openssl verify -untrusted mid.pem leaf.pem
+          mv mid.pem "$RUNNER_TEMP/mid.pem"; rm -f leaf.pem mid.der
+          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/mid.pem" >> "$GITHUB_ENV"
+      - run: node crawl.mjs
+      - name: 저장 (다음 갱신 때 페이지에 반영)
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A site
+          git diff --cached --quiet || git commit -m "학교 밖 공고 갱신"
+          git pull --rebase -q && git push

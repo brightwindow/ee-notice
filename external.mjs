@@ -257,8 +257,10 @@ export const sources = Object.keys(SRC).join();
 export async function external(old = [], extra = []) {
   const found = [], skip = [], log = [];
   for (const [src, run] of Object.entries(SRC)) {
+    const t0 = Date.now();
     try {
-      const l = await run();
+      const l = await Promise.race([run(), new Promise((_, no) => setTimeout(() => no(new Error('5분 초과')), 3e5).unref())]);
+      console.log(src, l.length + '건', Math.round((Date.now() - t0) / 1000) + '초');
       if (!l.length) throw new Error('하나도 읽지 못함');
       if (l.skip) skip.push(...l.skip);
       found.push(...l.map(p => ({...p, src})));
@@ -266,6 +268,7 @@ export async function external(old = [], extra = []) {
     } catch (e) {
       const keep = old.filter(p => p.src === src);
       found.push(...keep);
+      console.error(src, '실패:', e.message, e.cause?.code || '', Math.round((Date.now() - t0) / 1000) + '초');
       log.push(`${src} 실패(${e.message} ${e.cause?.code || ''}) 이전 ${keep.length}개 유지`);
     }
   }
