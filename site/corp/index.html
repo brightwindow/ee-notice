@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>전기과 공지</title>
+<meta name="description" content="부산대 전기공학전공 홈페이지의 학부, 취업, 대학원, 학과소식 새 글 모음 (비공식)">
+<meta property="og:title" content="전기과 공지">
+<meta property="og:description" content="부산대 전기공학전공 새 공지 모음 (비공식)">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="corp.css">
+</head>
+<body>
+<header><div class="w"><a class="logo" href="#">전기과 <b>공지</b></a>
+  <nav><a href="#b102" data-b="102">학부</a><a href="#b301" data-b="301">취업</a><a href="#b302" data-b="302">대학원</a><a href="#b103" data-b="103">학과소식</a></nav>
+  <a class="site" href="https://eec.pusan.ac.kr/" target="_blank" rel="noopener">학과 홈페이지</a></div></header>
+<div class="strip" id="strip"></div>
+<section class="hero">
+  <p>부산대학교 전기공학전공 학부 · 취업 · 대학원 공지 모음</p>
+  <h1>흩어진 전기과 공지,<br>한 페이지에서 확인하세요</h1>
+  <a class="btn" href="#list">공지 전체보기</a>
+  <div class="cards" id="cards"></div>
+</section>
+<section class="stat"><div class="w">
+  <h2>최근 <em>30일</em> 동안<br>올라온 공지입니다</h2>
+  <dl id="stat"></dl>
+</div></section>
+<section class="list" id="list"><div class="w">
+  <h2>전체 공지</h2>
+  <div class="bar"><div class="chips" id="chips"></div><input id="q" type="search" placeholder="제목 검색" aria-label="제목 검색"></div>
+  <ul id="rows"></ul>
+  <button class="more" id="more" type="button">더보기</button>
+</div></section>
+<section class="links"><div class="w">
+  <h2>같이 쓰는 학교 사이트</h2>
+  <div><a href="https://onestop.pusan.ac.kr/" target="_blank" rel="noopener"><b>학생지원시스템</b>학적, 수강신청, 성적, 장학</a>
+  <a href="https://plato.pusan.ac.kr/" target="_blank" rel="noopener"><b>PLATO</b>강의자료, 과제 제출</a>
+  <a href="https://lib.pusan.ac.kr/" target="_blank" rel="noopener"><b>도서관</b>자료 검색, 좌석 예약</a>
+  <a href="https://eec.pusan.ac.kr/eehome/1266/subview.do" target="_blank" rel="noopener"><b>학사일정</b>학과 홈페이지</a></div>
+</div></section>
+<footer><div class="w"><b>전기과 공지</b><p>부산대학교 전기공학전공 공식 홈페이지가 아닙니다. 학과 홈페이지의 공지 제목을 모아 보여 주며, 신청 기한 등 중요한 내용은 원문에서 확인하시기 바랍니다.</p><p id="when"></p></div></footer>
+<div class="dock" id="dock" hidden></div>
+<script src="../common.js"></script>
+<script src="corp.js"></script>
+</body>
+</html>
