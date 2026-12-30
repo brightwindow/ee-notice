@@ -1,63 +1,68 @@
 const $ = id => document.getElementById(id);
 const PER = 15;
-const TITLE = {all: '전체공지', 102: '학부공지', 301: '취업정보', 302: '대학원공지', 103: '학과소식'};
+const TITLE = {all: '전체공지', sch: '장학금', con: '공모전', 102: '학부공지', pnu: '부산대공지', 301: '취업정보', 302: '대학원공지', 103: '학과소식'};
 const COLOR = [ // 배경, 글자, 옆면, 큰 글씨
   ['#ffcf3f', '#151515', '#ff8a3c', '#ffffff59'], ['#0d5c4a', '#ffffff', '#0a4638', '#ffffff1f'], ['#8fd3f7', '#101820', '#2f7fe0', '#ffffff47'],
   ['#ff8f7a', '#1a1010', '#e8503f', '#ffffff45'], ['#26336e', '#ffffff', '#1a2453', '#ffffff1f'],
 ];
 let posts = [], page = 1, query = '', slide = 0, timer = 0, paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+// 배너에는 분류마다 가장 최근 글을 하나씩 건다
+const banner = () => ['sch', 'con', '102', 'pnu', '301'].map(c => posts.find(p => p.c === c && !(p.due?.left < 0))).filter(Boolean);
 const badge = p => p.isNew ? el('span', 'n', 'N') : null;
 const dueMark = p => p.due ? el('span', 'due' + (p.due.left < 0 ? ' end' : ''), p.due.text) : null;
 
 function hero() {
-  const top = posts.filter(p => p.b !== '103').slice(0, 5), p = top[slide % top.length];
+  const top = banner(), p = top[slide % top.length];
   if (!p) return;
   $('tabs').replaceChildren(...top.map((x, i) => {
-    const b = el('button', '', el('span', '', x.s.replace(/^20\d\d학년도\s*(\d학기\s*)?/, '')));
+    const b = el('button', '', el('em', '', CAT[x.c]), el('span', '', x.s.replace(/^20\d\d학년도\s*(\d학기\s*)?/, '')));
     b.type = 'button'; b.setAttribute('aria-pressed', i === slide); b.onclick = () => go(i);
     return b;
   }));
   const [c, k, s, w] = COLOR[slide], ban = $('ban');
   ban.style.cssText = `--c:${c};--k:${k};--s:${s};--w:${w}`;
   const btn = (t, label, f) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = f; return b; };
-  ban.replaceChildren(el('div', 'side'), el('div', 'word', BOARD[p.b]),
-    link(p, '', el('span', 'tags', el('i', '', BOARD[p.b]), p.tag ? el('i', '', p.tag) : null), el('strong', '', p.s), el('span', 'd', p.md + ' 등록' + (p.due ? ' · ' + p.due.text : ''))),
+  ban.replaceChildren(el('div', 'side'), el('div', 'word', CAT[p.c]),
+    link(p, '', el('span', 'tags', el('i', '', CAT[p.c]), p.tag ? el('i', '', p.tag) : null), el('strong', '', p.s), el('span', 'd', p.md + ' 등록' + (p.due ? ' · ' + p.due.text : ''))),
     el('div', 'ctl', btn('‹', '이전', () => go(slide - 1)), el('span', '', `${slide + 1} / ${top.length}`), btn('›', '다음', () => go(slide + 1)),
       btn(paused ? '재생' : '정지', paused ? '자동 넘김 시작' : '자동 넘김 정지', () => { paused = !paused; go(slide); })));
 }
 function go(i) {
-  const n = Math.min(5, posts.filter(p => p.b !== '103').length);
+  const n = banner().length;
   slide = (i + n) % n; hero();
   clearInterval(timer);
   if (!paused) timer = setInterval(() => { if (!$('home').hidden && !$('hero').matches(':hover,:focus-within')) { slide = (slide + 1) % n; hero(); } }, 5000);
 }
 
 function boxes() {
-  $('boxes').replaceChildren(...ORDER.map(b => {
+  const row = (p, last) => el('li', '', link(p, '', el('span', 't', p.t), last === 'due' ? null : badge(p), last === 'due' ? dueMark(p) : el('time', '', p.day.slice(5))));
+  const soon = posts.filter(p => p.due?.left >= 0).sort((x, y) => x.due.left - y.due.left).slice(0, 6);
+  $('boxes').replaceChildren(...(soon.length ? [el('div', 'soon', el('h2', '', '마감 임박', el('small', '', '제목에 마감일이 적힌 공지')), el('ul', '', ...soon.map(p => row(p, 'due'))))] : []), ...ORDER.map(b => {
     const more = el('a', '', '더보기 +'); more.href = '#' + b;
-    return el('div', '', el('h2', '', TITLE[b], more), el('ul', '', ...posts.filter(p => p.b === b).slice(0, 6).map(p =>
-      el('li', '', link(p, '', el('span', 't', p.t), badge(p), el('time', '', p.day.slice(5)))))));
+    return el('div', '', el('h2', '', TITLE[b], more), el('ul', '', ...posts.filter(p => p.c === b).slice(0, 6).map(p => row(p))));
   }));
 }
 
 function board(key) {
-  const list = posts.filter(p => (key === 'all' || p.b === key) && (!query || p.t.toLowerCase().includes(query.toLowerCase())));
+  const list = posts.filter(p => (key === 'all' || p.c === key) && (!query || p.t.toLowerCase().includes(query.toLowerCase())));
   const pages = Math.max(1, Math.ceil(list.length / PER));
   page = Math.min(page, pages);
   $('btitle').textContent = query ? `'${query}' 검색결과` : TITLE[key];
   $('bcount').replaceChildren('총 ', el('em', '', String(list.length)), '건');
   $('rows').replaceChildren(...list.slice((page - 1) * PER, page * PER).map((p, i) => {
     const subject = el('td', 's', link(p, '', el('span', 't', p.t), ' ', dueMark(p), ' ', badge(p)));
-    return el('tr', '', el('td', 'c1', String(list.length - (page - 1) * PER - i)), el('td', 'c2', BOARD[p.b]), subject, el('td', 'c4', p.day));
+    return el('tr', '', el('td', 'c1', String(list.length - (page - 1) * PER - i)), el('td', 'c2', CAT[p.c]), subject, el('td', 'c3', p.from), el('td', 'c4', p.day));
   }));
-  if (!list.length) { const td = el('td', 'no', '검색된 공지가 없습니다.'); td.colSpan = 4; $('rows').append(el('tr', '', td)); }
-  $('pg').replaceChildren(...(pages > 1 ? Array.from({length: pages}, (_, i) => {
-    const b = el('button', '', String(i + 1)); b.type = 'button';
-    if (i + 1 === page) b.setAttribute('aria-current', 'page');
-    b.onclick = () => { page = i + 1; board(key); scrollTo(0, 0); };
+  if (!list.length) { const td = el('td', 'no', '검색된 공지가 없습니다.'); td.colSpan = 5; $('rows').append(el('tr', '', td)); }
+  const from = Math.floor((page - 1) / 10) * 10 + 1, to = Math.min(pages, from + 9);
+  const num = (n, label) => {
+    const b = el('button', '', label || String(n)); b.type = 'button';
+    if (n === page) b.setAttribute('aria-current', 'page');
+    b.onclick = () => { page = n; board(key); scrollTo(0, 0); };
     return b;
-  }) : []));
+  };
+  $('pg').replaceChildren(...(pages < 2 ? [] : [from > 1 ? num(from - 1, '이전') : '', ...Array.from({length: to - from + 1}, (_, i) => num(from + i)), to < pages ? num(to + 1, '다음') : '']));
 }
 
 function route(keep) {

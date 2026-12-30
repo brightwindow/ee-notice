@@ -3,6 +3,7 @@ import {readFileSync, writeFileSync, appendFileSync} from 'node:fs';
 
 const BASE = process.env.BASE || 'https://eec.pusan.ac.kr';
 const BOARDS = {102: '학부', 301: '취업', 302: '대학원', 103: '학과소식'};
+const PNU = process.env.PNU || 'https://www.pusan.ac.kr';
 const FILE = new URL('./site/notices.json', import.meta.url);
 const KEEP = 40;
 
@@ -20,18 +21,53 @@ function parse(xml, board) {
   })).filter(p => p.id && p.title && /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(p.date));
 }
 
+const get = async url => {
+  const r = await fetch(url, {
+    headers: {'User-Agent': 'ee-notice/1.0 (+https://github.com/brightwindow/ee-notice)'},
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.text();
+};
+const text = s => unescape(s.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')).replace(/\s+/g, ' ').trim();
+
+// 부산대 본부 공지사항. RSS가 없어 목록 화면을 읽는다.
+async function pnu(before) {
+  const list = `${PNU}/kor/CMS/Board/Board.do?mCode=MN095`, known = new Map(before.map(p => [p.id, p]));
+  for (let page = 1; page <= (before.length ? 2 : 4); page++) {
+    const html = await get(`${list}&page=${page}`);
+    for (const [, tr] of html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+      const id = tr.match(/board_seq=(\d+)/)?.[1], date = tr.match(/class="date"[^>]*>\s*(\d{4}-\d\d-\d\d)/)?.[1];
+      const a = tr.match(/<a [^>]*board_seq=[^>]*>([\s\S]*?)<\/a>/)?.[1];
+      if (!id || !date || !a) continue;
+      let title = text(a);
+      if (title.endsWith('...')) { // 목록에서 긴 제목이 잘린 경우
+        const head = title.slice(0, -3).trim(), old = known.get(id)?.title;
+        const alt = text(tr.match(/alt="'([\s\S]*?)'의 첨부파일"/)?.[1] || '');
+        if (alt.startsWith(head)) title = alt;
+        else if (old?.startsWith(head) && !old.endsWith('...')) title = old;
+        else {
+          try {
+            const view = await get(`${list}&mode=view&mgr_seq=3&board_seq=${id}`);
+            title = [...view.matchAll(/>([^<>]+)</g)].map(m => text(m[1])).find(t => t.startsWith(head) && !t.endsWith('...') && t.length < 200) || title;
+          } catch {}
+          await new Promise(r => setTimeout(r, 300));
+        }
+      }
+      known.set(id, {id, date, title, by: text(tr.match(/class="writer"[^>]*>([\s\S]*?)<\/td>/)?.[1] || '')});
+    }
+  }
+  if (!known.size) throw new Error('글을 하나도 읽지 못함');
+  return [...known.values()].sort((x, y) => y.date.localeCompare(x.date) || y.id - x.id).slice(0, 200);
+}
+
 const old = JSON.parse(readFileSync(FILE, 'utf8'));
 const out = {updatedAt: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ')};
 let failed = 0, changed = false;
 
 for (const b of [102, 301, 302, 103]) {
   try {
-    const r = await fetch(`${BASE}/bbs/eehome/${b}/rssList.do?row=50`, {
-      headers: {'User-Agent': 'ee-notice/1.0 (+https://github.com/brightwindow/ee-notice)'},
-      signal: AbortSignal.timeout(30000),
-    });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const posts = parse(await r.text(), b);
+    const posts = parse(await get(`${BASE}/bbs/eehome/${b}/rssList.do?row=50`), b);
     if (!posts.length) throw new Error('글을 하나도 읽지 못함');
     out[b] = posts.sort((x, y) => y.date.localeCompare(x.date)).slice(0, KEEP);
     if (JSON.stringify(out[b]) !== JSON.stringify(old[b])) changed = true;
@@ -42,7 +78,15 @@ for (const b of [102, 301, 302, 103]) {
     console.error(BOARDS[b], '실패:', e.message, e.cause?.code || '');
   }
 }
-if (failed === 4) { console.error('네 게시판 모두 실패'); process.exit(1); }
+try {
+  out.pnu = await pnu(old.pnu || []);
+  if (JSON.stringify(out.pnu) !== JSON.stringify(old.pnu)) changed = true;
+  console.log('부산대', out.pnu.length + '개, 최신:', out.pnu[0].date, out.pnu[0].title, '/ 잘린 제목', out.pnu.filter(p => p.title.endsWith('...')).length);
+} catch (e) {
+  failed++; out.pnu = old.pnu || [];
+  console.error('부산대 실패:', e.message, e.cause?.code || '');
+}
+if (failed === 5) { console.error('모든 게시판 실패'); process.exit(1); }
 writeFileSync(FILE, '{\n' + Object.entries(out).map(([k, v]) => `"${k}": ` + (Array.isArray(v)
   ? '[\n' + v.map(p => JSON.stringify(p)).join(',\n') + '\n]' : JSON.stringify(v))).join(',\n') + '\n}\n');
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);

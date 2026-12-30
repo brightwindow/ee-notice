@@ -10,7 +10,7 @@ h2{font-size:clamp(30px,4.2vw,50px);line-height:1.28;font-weight:700;letter-spac
 header{position:sticky;top:0;z-index:5;background:#f4f4f4}
 header .w{display:flex;align-items:center;height:76px;gap:40px}
 .logo{font-size:23px;font-weight:400;letter-spacing:-.05em;white-space:nowrap}.logo b{font-weight:800}
-header nav{display:flex;gap:42px;margin:0 auto;font-weight:500}header nav a:hover,.site:hover{color:#2673ec}.site{font-size:15px;white-space:nowrap}
+header nav{display:flex;gap:36px;margin:0 auto;font-weight:500}header nav a:hover,.site:hover{color:#2673ec}.site{font-size:15px;white-space:nowrap}
 .strip{background:#19202a;color:#fff;text-align:center}
 .strip a{display:flex;justify-content:center;align-items:center;gap:20px;padding:15px 20px}
 .strip b{color:#78abff;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -29,7 +29,7 @@ header nav{display:flex;gap:42px;margin:0 auto;font-weight:500}header nav a:hove
 .cards time{margin-top:auto;font-size:16px}
 .stat{background:#fff;padding:120px 0}
 .stat .w{display:grid;grid-template-columns:1fr 1.3fr;gap:60px;align-items:center}
-dl{display:grid;grid-template-columns:1fr 1fr;gap:36px 48px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:36px 48px}
 dl div{border-top:2px solid #222;padding-top:16px}dt{color:#5c5c5c;font-weight:500}
 dd{font-size:clamp(44px,5.4vw,70px);font-weight:700;line-height:1.15;letter-spacing:-.05em;font-variant-numeric:tabular-nums}dd small{margin-left:4px;font-size:22px;font-weight:600}
 .list{padding:120px 0}
@@ -58,12 +58,12 @@ footer{background:#19202a;color:#aab2bd;font-size:15px;padding:50px 0 140px}foot
 @media(max-width:1000px){.stat .w{grid-template-columns:1fr}.links .w>div{grid-template-columns:1fr 1fr}.links b{margin-bottom:20px}}
 @media(max-width:760px){
   body{font-size:16px}.w{padding:0 18px}header .w{flex-wrap:wrap;height:auto;gap:0 16px;padding-block:12px 0;justify-content:space-between}
-  header nav{order:3;width:100%;margin:0;gap:24px}header nav a{padding:10px 0}html{scroll-padding-top:100px}
+  header nav{order:3;width:100%;margin:0;gap:20px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}header nav a{padding:10px 0}html{scroll-padding-top:100px}
   .strip a{gap:10px;padding:12px 16px;font-size:15px}.hero{padding-top:56px}.hero h1{margin:16px 12px 28px}
   .cards{height:310px;margin-top:44px}.cards a{width:250px;height:240px;margin-left:-125px;padding:24px;border-radius:20px}
   .cards a:nth-child(1){transform:translate(-190px,30px) rotate(-13deg)}.cards a:nth-child(2){transform:translate(190px,30px) rotate(11deg)}
   .cards strong{font-size:20px;margin-top:8px}.cards span,.cards time{font-size:14px}
-  .stat,.list,.links{padding:72px 0}dl{gap:26px 20px}
+  .stat,.list,.links{padding:72px 0}dl{gap:26px 14px}dd small{font-size:16px}
   .chips button{height:44px;padding:0 17px}#q{flex:1 1 100%}
   #rows{padding:4px 18px}#rows a{grid-template-columns:1fr auto;gap:4px 10px;padding:16px 0}#rows .k{font-size:14px}#rows strong{grid-column:1/-1;grid-row:2;font-size:17px}#rows time{font-size:14px;grid-row:1;grid-column:2}
   .links .w>div a{padding:22px 18px}.links b{font-size:18px;margin-bottom:12px}

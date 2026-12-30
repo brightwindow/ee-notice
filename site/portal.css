@@ -23,13 +23,14 @@ header .w{display:grid;grid-template-columns:1fr minmax(0,480px) 1fr;align-items
 #search button{border:0;background:none;padding:0 22px 0 14px;color:#1746c7;font-weight:700;cursor:pointer}
 #when{text-align:right;font-size:13px;color:#767676}
 nav{border-top:1px solid #e5e5e5;border-bottom:2px solid #222}
-#gnb{display:flex;gap:44px}
+#gnb{display:flex;gap:40px}
 #gnb a{padding:15px 0 14px;font-size:18px;font-weight:700}
 #gnb a:hover,#gnb a.on{color:#1746c7}
 
 .hero{display:grid;grid-template-columns:232px minmax(0,1fr);gap:12px;margin-top:24px}
 .tabs{display:grid;gap:6px;grid-auto-rows:1fr}
 .tabs button{position:relative;padding:0 16px;border:1px solid #ddd;border-radius:8px;background:#fff;text-align:left;font-size:15px;cursor:pointer;min-height:56px}
+.tabs button em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#1746c7}.tabs button[aria-pressed=true] em{color:#ffcf3f}
 .tabs button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs button[aria-pressed=true]{background:#333;border-color:#333;color:#fff;font-weight:600}
 .tabs button[aria-pressed=true]::after{content:"";position:absolute;right:-6px;top:50%;margin-top:-6px;border:6px solid transparent;border-right:0;border-left-color:#333}
@@ -52,6 +53,7 @@ nav{border-top:1px solid #e5e5e5;border-bottom:2px solid #222}
 .boxes li .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .boxes li time{flex:none;margin-left:auto;padding-left:10px;color:#888;font-size:13px}
 .boxes li a:hover .t,td a:hover .t{text-decoration:underline}
+.boxes small{font-size:13px;font-weight:400;color:#767676}.boxes .due{margin-left:auto}.soon h2{border-color:#d92f26;color:#d92f26}
 .quick{margin-top:48px}.quick h2{font-size:20px;font-weight:700;margin-bottom:12px}
 .quick ul{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid #ddd}
 .quick li+li{border-left:1px solid #ddd}
@@ -67,12 +69,12 @@ aside h2{padding:26px 20px;background:#1746c7;color:#fff;font-size:21px}
 table{width:100%;border-collapse:collapse;border-top:2px solid #222;table-layout:fixed}
 th{padding:12px 6px;background:#f8f8f8;border-bottom:1px solid #ddd;font-weight:600;font-size:14px}
 td{padding:0 6px;height:47px;border-bottom:1px solid #eee;text-align:center;color:#666;font-size:14px}
-.c1{width:68px}.c2{width:92px}.c4{width:108px}
+.c1{width:68px}.c2{width:92px}.c3{width:76px}.c4{width:108px}
 td.s{text-align:left}td.s a{display:flex;align-items:center;gap:6px;color:#222;font-size:15px;padding:11px 0}
 td.s a:visited .t{color:#8a8a8a}
 td.no{padding:70px 0}
 .pg{display:flex;justify-content:center;gap:4px;margin-top:26px}
-.pg button{flex:none;padding:0;width:34px;height:34px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:14px}
+.pg button{flex:none;padding:0 6px;min-width:34px;height:34px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:14px}
 .pg button[aria-current]{background:#333;border-color:#333;color:#fff}
 footer{margin-top:64px;border-top:1px solid #ddd;background:#f6f6f6;color:#767676;font-size:13px}footer .w{padding-block:26px 34px}
 .top{position:fixed;right:20px;bottom:24px;width:48px;height:48px;border:1px solid #ccc;background:#fff;font-size:12px;font-weight:700;line-height:46px;text-align:center}
@@ -89,9 +91,9 @@ footer{margin-top:64px;border-top:1px solid #ddd;background:#f6f6f6;color:#76767
   .quick ul{grid-template-columns:repeat(3,1fr)}.quick li:nth-child(4){border-left:0}.quick li:nth-child(n+4){border-top:1px solid #ddd}.quick a{padding:16px 4px}
   #board{display:block;margin-top:24px}aside{display:none}.bt h1{font-size:22px}
   thead,.c1{display:none}table,tbody{display:block}
-  tr{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;padding:13px 0;border-bottom:1px solid #eee}
+  tr{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;padding:13px 0;border-bottom:1px solid #eee}
   td{height:auto;padding:0;border:0;font-size:13px;width:auto;text-align:left}
   td.s{grid-column:1/-1;grid-row:1}td.s a{display:block;padding:0;font-size:16px}td.s .n,td.s .due{display:inline-block;vertical-align:2px}
-  td.c4::before{content:"";display:inline-block;width:1px;height:10px;margin-right:8px;background:#d5d5d5}
-  td.c2,td.c4{width:auto}.pg{flex-wrap:wrap}td.no{grid-column:1/-1;text-align:center;padding:50px 0}
+  td.c3::before,td.c4::before{content:"";display:inline-block;width:1px;height:10px;margin-right:8px;background:#d5d5d5}
+  td.c2,td.c3,td.c4{width:auto}.pg{flex-wrap:wrap}td.no{grid-column:1/-1;text-align:center;padding:50px 0}
 }
