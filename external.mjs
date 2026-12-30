@@ -15,8 +15,8 @@ async function get(url, opt = {}) {
 }
 
 // 과학·공학·IT 대회인지 제목으로 가른다. 나머지는 일반공모전(xo)으로 보낸다.
-export const SCI = /과학|공학|기술|AI\b|AI[^a-z]|인공지능|NPU|반도체|로봇|로보틱스|Robot|소프트웨어|\bSW\b|데이터|해커톤|Hackathon|메이커톤|알고리즘|코딩|프로그래밍|보안|해킹|IoT|드론|자율주행|모빌리티|전기|전자|전력|에너지|스마트그리드|배터리|통신|발명|특허|수학|물리|화학|바이오|신약|탄소|WATER|Biosimulation|Scientific|캡스톤|메이커|IT\b|ICT|앱\s*개발|게임\s*개발|SF\b/i;
-const ART = /영상|영화|광고|숏폼|UCC|웹툰|캐릭터|음악|작곡|CM송|노래|필름|브랜드|웹소설|포스터|홍보|마케팅|Marketing|디자인|Design|콘텐츠|건축|인문|크리스마스|포트폴리오|ETF|리서치|회계|문학|수기|에세이|사진|슬로건|네이밍|자소서|이벤트|굿즈|보드게임|로블록스|관광|벙커링/i;
+export const SCI = /과학|공학|기술|AI\b|AI[^a-z]|인공지능|NPU|반도체|로봇|로보틱스|Robot|소프트웨어|\bSW\b|데이터|해커톤|Hackathon|메이커톤|알고리즘|코딩|프로그래밍|보안|해킹|IoT|드론|자율주행|모빌리티|전기|전자|전력|에너지|스마트그리드|배터리|통신|발명|특허|수학|물리|화학|바이오|신약|탄소|WATER|Biosimulation|Scientific|캡스톤|메이커|\bIT\b|\bICT\b|앱\s*개발|게임\s*개발|SF\b/i;
+const ART = /영상|영화|광고|숏폼|UCC|웹툰|캐릭터|음악|작곡|CM송|노래|필름|브랜드|웹소설|포스터|홍보|마케팅|Marketing|디자인|Design|콘텐츠|건축|인문|크리스마스|포트폴리오|ETF|리서치|회계|문학|수기|에세이|사진|슬로건|네이밍|자소서|이벤트|굿즈|보드게임|로블록스|관광|벙커링|맛 어때|동화|신학|설교|어워즈|Awards|교정|베타테스터|서포터즈|가요|WAKEONE|기독|미술|전시/i;
 const KID = /초등|유치|어린이|청소년|중학생|고등학생|중고생|올림피아드|WONDERCHILD|루브\s*골드버그|음악영재/i;
 const kind = t => SCI.test(t) && !ART.test(t) ? 'xc' : 'xo';
 
@@ -98,7 +98,7 @@ export async function boards() {
         let url = b.url; try { if (href && !/^(javascript|#)/i.test(href)) url = new URL(href, b.url).href; } catch {}
         const id = 'b' + Buffer.from(title).toString('base64url').slice(-14);
         if (out.some(q => q.id === id)) continue;
-        out.push({k: 'xs', id, title: title.replace(/^\[[^\]]*\]\s*/, '').replace(/\s*(신규)?\s*안내\s*(?=\(|$)/, ' ').trim(), org: b.type === '재단' ? b.name : '', note: '', to, url, src: b.name + (b.type === '대학' ? ' 공지' : ''), via: '게시판'});
+        out.push({k: 'xs', id, title: title.replace(/^\[[^\]]*\]\s*/, '').replace(/\s*\([^()]*\d[^()]*(\([^()]*\)[^()]*)*\)?\s*$/, '').replace(/\s*안내\s*$/, '').trim(), org: b.type === '재단' ? b.name : '', note: '', to, url, src: b.name + (b.type === '대학' ? ' 공지' : ''), via: '게시판'});
       }
     } catch (e) { stat.실패++; bad.push(b.name + ' ' + (e.cause?.code || e.message)); }
   };
@@ -233,13 +233,13 @@ export function similar(a, b) {
   const g = s => new Set(Array.from({length: s.length - 1}, (_, i) => s.slice(i, i + 2))), x = g(a), y = g(b);
   return 2 * [...x].filter(v => y.has(v)).length / (x.size + y.size);
 }
-const core = p => (p.org || p.title).replace(/\(재\)|\(사\)|재단법인|사단법인|㈜|\(주\)|주식회사|20\d\d(학년도|년도|년)?|제\s*\d+\s*기/g, '').trim().replace(/\s*(장학|문화|교육|학술|복지|재단|기념|육영|미래|나눔).*$/, '').replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 6);
-const names = (p, c) => { const t = (p.title + ' ' + p.org).replace(/\s/g, ''); return c.length > 2 ? t.includes(c) : c.length === 2 && new RegExp(c + '(장학|문화|교육|학술|복지|재단|육영|미래)').test(t); };
+const core = p => (p.org || p.title.replace(/\[[^\]]*\]/g, '')).replace(/^\s*20\d\d학년도(\s*\d학기)?/, '').replace(/\(재\)|\(사\)|재단법인|사단법인|㈜|\(주\)|주식회사|20\d\d(학년도|년도|년)?|제\s*\d+\s*기/g, '').trim().replace(/\s*(장학|문화|교육|학술|복지|재단|기념|육영|미래|나눔).*$/, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase().slice(0, 6);
+const names = (p, c) => { const t = (p.title + ' ' + p.org).replace(/\s/g, '').toLowerCase(); return c.length > 2 ? t.includes(c) : c.length === 2 && new RegExp(c + '(장학|문화|교육|학술|복지|재단|육영|미래)').test(t); };
 function same(a, b) {
   if ((a.k === 'xs') !== (b.k === 'xs')) return false;
   const gap = Math.abs(Date.parse(a.to) - Date.parse(b.to)) / DAY, s = similar(a.title, b.title);
   if (a.k !== 'xs') return s > .75 || (gap <= 1 && s > .4);
-  if (a.src === b.src) return false;
+  if (a.src === b.src) return a.title === b.title && a.to === b.to;
   const inside = /공지$/.test(a.src) || /공지$/.test(b.src); // 대학 게시판은 학교 안 마감이 더 이르다
   return gap <= (inside ? 21 : 1) && (names(b, core(a)) || names(a, core(b)));
 }

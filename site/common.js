@@ -118,7 +118,7 @@ async function loadPosts() {
       note: [p.note || (p.title.includes(p.org) ? '' : p.org), p.area && '지역: ' + p.area, p.major, p.src].filter(Boolean).join(' · '), isNew: left >= 0 && p.seen >= since,
       due: {left, text: left < 0 ? '마감' : left === 0 ? '오늘 마감' : md + ' 마감'}, url: /^https:\/\//.test(p.url) ? p.url : '#',
       // 특정 대상만 낼 수 있는 장학금은 첫 화면에 올리지 않는다
-      narrow: (p.area && !/부산|경남|경상남도|울산|전국/.test(p.area)) || !!p.major || /외국인|다문화|탈북|북한이탈|글로벌\s*희망|대학원생|입학예정|경영|경제|농업|농장|간호|건설근로자|교역자|신학|의약|약학|의대|탈북|다문화|유학생|신입생|특기|예체능|음악|체육|자녀|국제대회|교통비/.test(p.title + p.note),
+      narrow: (p.area && !/부산|경남|경상남도|울산|전국/.test(p.area + p.title)) || !!p.major || /외국인|다문화|탈북|북한이탈|글로벌\s*희망|대학원생|입학예정|경영|경제|농업|농장|간호|건설근로자|교역자|신학|의약|약학|의대|탈북|다문화|유학생|신입생|특기|예체능|음악|체육|자녀|국제대회|교통비/.test(p.title + p.note),
     };
   });
   const posts = notices;
