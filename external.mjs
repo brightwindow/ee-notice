@@ -114,11 +114,14 @@ export async function boards() {
     if (href && !/\.(pdf|hwpx?|zip|jpe?g|png)$/i.test(href)) try { if (await allowed(href)) body = strip((await get(href)).replace(/<(script|style|nav|header|footer)[\s\S]*?<\/\1>/gi, ' ')); } catch {}
     to ||= period(body);
     const wrote = body.slice(Math.max(0, body.indexOf(title.slice(0, 12)))).match(/(20\d\d)\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(\d{1,2})/), day = wrote && `${wrote[1]}-${wrote[2].padStart(2, '0')}-${wrote[3].padStart(2, '0')}`;
+    if (day && day < plus(-150)) { tally.지남++; return; }
+    let q = 0;
+    if (!to && day && day >= plus(-35) && day <= today() && !/\.(pdf|hwpx?|docx?)|다운로드|이동합니다|바로가기$|^20\d\d학년도/.test(title)) { q = 1; to = new Date(Date.parse(day) + 45 * DAY).toISOString().slice(0, 10); tally.마감확인 = (tally.마감확인 || 0) + 1; }
     if (!to) { tally.마감모름++; console.log('  모름', day || '날짜없음', body.length, b.name, '|', title.slice(0, 70), '|', href.slice(0, 110)); return; }
     if (to < today() || to > plus(300)) { tally.지남++; return; }
     if (b.type === '대학') { const i = body.indexOf(title.slice(0, 12)), near = title + ' ' + body.slice(Math.max(0, i), Math.max(0, i) + 3500); if (!OPEN.test(near) || (INNER.test(title) && !/전국|대국민/.test(title))) { tally.교내용++; return; } }
     const clean = title.replace(/^(\s*\[[^\]]*\])+\s*/, '').replace(/\s*\(?[~∼]\s*[\d.\/월일\s()월화수목금토일:까지]+\)?\s*$/, '').replace(/\s*(참가(자|팀)?\s*)?(모집\s*)?(개최\s*)?(공고|안내|알림|홍보)(\s*및\s*홍보)?(\s*(요청|협조))?\s*$/, '').trim(), host = title.match(/^\[([^\]]{2,20})\]/)?.[1];
-    out.push({k: kind(title), id: 'g' + Buffer.from(clean).toString('base64url').slice(-16), title: (clean.length > 6 && CON.test(clean) ? clean : title.replace(/^\s*\[[^\]]*\]\s*/, '')).replace(/\s*[(\[「『]\s*$/, ''), org: b.type === '대학' ? (/공모|행사|모집|안내|공지|교외|홍보/.test(host || '') ? '' : host || '') : b.name, note: '', to, url: href || b.url, src: b.name + ' 공지', via: '게시판'});
+    out.push({k: kind(title), id: 'g' + Buffer.from(clean).toString('base64url').slice(-16), title: (clean.length > 6 && CON.test(clean) ? clean : (CON.test(title.replace(/^\s*\[[^\]]*\]\s*/, '')) ? title.replace(/^\s*\[[^\]]*\]\s*/, '') : title.replace(/[\[\]]/g, ' ').trim())).replace(/\s+(바로가기|작성일|UPDATED|관리자|학생지원팀).*$/, '').replace(/\s*[(\[「『]\s*$/, ''), ...(q && {q}), org: b.type === '대학' ? (/공모|행사|모집|안내|공지|교외|홍보/.test(host || '') ? '' : host || '') : b.name, note: '', to, url: href || b.url, src: b.name + ' 공지', via: '게시판'});
   };
   const one = async b => {
     try {
@@ -351,7 +354,7 @@ function same(a, b) {
   const gap = Math.abs(Date.parse(a.to) - Date.parse(b.to)) / DAY, s = similar(a.title, b.title);
   if (a.k !== 'xs') {
     const x = core({org: a.org || '-', title: ''}), y = core({org: b.org || '-', title: ''}), host = x.length > 1 && y.length > 1 && (x.startsWith(y) || y.startsWith(x));
-    return s > .75 || (gap <= 1 && (s > .6 || (host && s > .35)));
+    return s > .75 || ((a.q || b.q) && s > .5) || (gap <= 1 && (s > .6 || (host && s > .35)));
   }
   if (a.src === b.src) return a.title === b.title && a.to === b.to;
   const inside = /공지$/.test(a.src) || /공지$/.test(b.src); // 대학 게시판은 학교 안 마감이 더 이르다
@@ -381,7 +384,7 @@ export async function external(old = [], extra = []) {
   const from = plus(-300), first = new Map(old.map(p => [p.id, p.seen]));
   const out = [];
   for (const p of found) {
-    if (/서강/.test(p.src) || /오디션/.test(p.title) || (p.k !== 'xs' && /양성\s*과정|제작\s*과정|교육\s*과정|교육생|수강생|국비|kdt|부트캠프|이용\s*신청|서평단|체험단|기자단|서포터즈|봉사단/i.test(p.title)) || p.to < from || (p.k !== 'xs' && (p.to < today() || skip.some(t => similar(t, p.title) > .75))) || out.some(q => same(q, p))) continue;
+    if (/서강/.test(p.src) || /오디션/.test(p.title) || (p.k !== 'xs' && /양성\s*과정|제작\s*과정|교육\s*과정|교육생|수강생|국비|kdt|부트캠프|이용\s*신청|훈련\s*과정|아카데미|Academy|서평|창업천재|체험단|기자단|서포터즈|봉사단/i.test(p.title)) || p.to < from || (p.k !== 'xs' && (p.to < today() || skip.some(t => similar(t, p.title) > .75))) || out.some(q => same(q, p))) continue;
     out.push({...p, seen: p.posted || (first.get(p.id) ?? (old.some(q => q.src === p.src) ? today() : ''))});
   }
   console.log('학교 밖:', log.join(' / '), '→ 장학금', out.filter(p => p.k === 'xs' && p.to >= today()).length, '모집 중, 과학공모전', out.filter(p => p.k === 'xc').length, '일반공모전', out.filter(p => p.k === 'xo').length);
