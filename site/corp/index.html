@@ -12,14 +12,13 @@
 </head>
 <body>
 <header><div class="w"><a class="logo" href="#">전기과 <b>공지</b></a>
-  <nav><a href="#sch" data-b="sch">장학금</a><a href="#con" data-b="con">공모전</a><a href="#102" data-b="102">학부</a><a href="#pnu" data-b="pnu">부산대</a><a href="#301" data-b="301">취업</a><a href="#302" data-b="302">대학원</a></nav>
+  <nav><a href="#sch" data-b="sch">장학금</a><a href="#con" data-b="con">공모전</a><a href="#cal">학사일정</a><a href="#102" data-b="102">학부</a><a href="#pnu" data-b="pnu">부산대</a><a href="#301" data-b="301">취업</a><a href="#302" data-b="302">대학원</a></nav>
   <a class="site" href="https://eec.pusan.ac.kr/" target="_blank" rel="noopener">학과 홈페이지</a></div></header>
 <div class="strip" id="strip"></div>
 <section class="hero">
-  <p>학과 공지, 본부 공지, 장학금, 공모전까지</p>
-  <h1>흩어진 전기과 공지,<br>한 페이지에서 확인하세요</h1>
-  <a class="btn" href="#list">공지 전체보기</a>
-  <div class="cards" id="cards"></div>
+  <h1>학사일정, 장학금, 공모전<br>들어오자마자 확인하세요</h1>
+  <div class="w"><ul class="sched" id="sched"></ul></div>
+  <div class="w duo" id="duo"></div>
 </section>
 <section class="stat"><div class="w">
   <h2>최근 <em>30일</em> 동안<br>올라온 공지입니다</h2>
@@ -31,6 +30,7 @@
   <ul id="rows"></ul>
   <button class="more" id="more" type="button">더보기</button>
 </div></section>
+<section class="cal" id="cal"><div class="w"><h2>학사일정</h2><div id="months"></div></div></section>
 <section class="links"><div class="w">
   <h2>같이 쓰는 학교 사이트</h2>
   <div><a href="https://onestop.pusan.ac.kr/" target="_blank" rel="noopener"><b>학생지원시스템</b>학적, 수강신청, 성적, 장학</a>

@@ -1,14 +1,14 @@
 const $ = id => document.getElementById(id);
 const PER = 15;
-const TITLE = {all: '전체공지', sch: '장학금', con: '공모전', 102: '학부공지', pnu: '부산대공지', 301: '취업정보', 302: '대학원공지', 103: '학과소식'};
+const TITLE = {all: '전체공지', sch: '장학금', con: '공모전', cal: '학사일정', 102: '학부공지', pnu: '부산대공지', 301: '취업정보', 302: '대학원공지', 103: '학과소식'};
 const COLOR = [ // 배경, 글자, 옆면, 큰 글씨
   ['#ffcf3f', '#151515', '#ff8a3c', '#ffffff59'], ['#0d5c4a', '#ffffff', '#0a4638', '#ffffff1f'], ['#8fd3f7', '#101820', '#2f7fe0', '#ffffff47'],
   ['#ff8f7a', '#1a1010', '#e8503f', '#ffffff45'], ['#26336e', '#ffffff', '#1a2453', '#ffffff1f'],
 ];
-let posts = [], page = 1, query = '', slide = 0, timer = 0, paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let posts = [], cal = [], soonCal = [], page = 1, query = '', slide = 0, timer = 0, paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // 배너에는 분류마다 가장 최근 글을 하나씩 건다
-const banner = () => ['sch', 'con', '102', 'pnu', '301'].map(c => posts.find(p => p.c === c && !(p.due?.left < 0))).filter(Boolean);
+const banner = () => ['102', 'pnu', '301', '302', '103'].map(c => posts.find(p => p.c === c && !(p.due?.left < 0))).filter(Boolean);
 const badge = p => p.isNew ? el('span', 'n', 'N') : null;
 const dueMark = p => p.due ? el('span', 'due' + (p.due.left < 0 ? ' end' : ''), p.due.text) : null;
 
@@ -38,13 +38,33 @@ function go(i) {
 function boxes() {
   const row = (p, last) => el('li', '', link(p, '', el('span', 't', p.t), last === 'due' ? null : badge(p), last === 'due' ? dueMark(p) : el('time', '', p.day.slice(5))));
   const soon = posts.filter(p => p.due?.left >= 0).sort((x, y) => x.due.left - y.due.left).slice(0, 6);
-  $('boxes').replaceChildren(...(soon.length ? [el('div', 'soon', el('h2', '', '마감 임박', el('small', '', '제목에 마감일이 적힌 공지')), el('ul', '', ...soon.map(p => row(p, 'due'))))] : []), ...ORDER.map(b => {
+  $('pick').replaceChildren(...['sch', 'con'].map(c => {
+    const more = el('a', '', '더보기 +'); more.href = '#' + c;
+    return el('div', c, el('h2', '', TITLE[c], more), el('ul', '', ...posts.filter(p => p.c === c && !(p.due?.left < 0)).slice(0, 6).map(p =>
+      el('li', '', link(p, '', el('span', 't', p.t), badge(p), p.due ? dueMark(p) : el('time', '', p.day.slice(5)))))));
+  }));
+  $('boxes').replaceChildren(...(soon.length ? [el('div', 'soon', el('h2', '', '마감 임박', el('small', '', '제목에 마감일이 적힌 공지')), el('ul', '', ...soon.map(p => row(p, 'due'))))] : []), ...ORDER.slice(2).map(b => {
     const more = el('a', '', '더보기 +'); more.href = '#' + b;
     return el('div', '', el('h2', '', TITLE[b], more), el('ul', '', ...posts.filter(p => p.c === b).slice(0, 6).map(p => row(p))));
   }));
 }
 
+function sched() {
+  const more = el('a', '', '학사일정 ', el('small', '', '전체보기 +')); more.href = '#cal';
+  $('sched').hidden = !soonCal.length;
+  $('sched').replaceChildren(el('div', 'in', el('h2', '', more), el('ul', '', ...soonCal.slice(0, 4).map(e =>
+    el('li', '', el('b', e.on ? 'on' : '', e.badge), el('strong', '', e.short), el('time', '', e.on ? `${+e.to.slice(5, 7)}월 ${+e.to.slice(8)}일까지` : e.when))))));
+}
+
 function board(key) {
+  const isCal = key === 'cal';
+  $('tbl').hidden = $('pg').hidden = isCal; $('cal').hidden = !isCal;
+  if (isCal) {
+    $('btitle').textContent = TITLE.cal;
+    $('bcount').textContent = '부산대학교 학사일정 기준';
+    $('cal').replaceChildren(...calendar(cal));
+    return;
+  }
   const list = posts.filter(p => (key === 'all' || p.c === key) && (!query || p.t.toLowerCase().includes(query.toLowerCase())));
   const pages = Math.max(1, Math.ceil(list.length / PER));
   page = Math.min(page, pages);
@@ -84,7 +104,7 @@ addEventListener('scroll', () => { $('top').hidden = scrollY < 500; }, {passive:
 $('top').onclick = e => { e.preventDefault(); scrollTo(0, 0); };
 
 loadPosts().then(d => {
-  posts = d.posts;
+  posts = d.posts; cal = d.cal; soonCal = d.soon;
   $('when').textContent = `${d.updated.slice(5).replace('-', '.')} 업데이트`;
-  go(0); boxes(); route();
+  go(0); sched(); boxes(); route();
 }).catch(() => { $('ban').textContent = ''; $('boxes').append(el('p', '', '공지를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.')); });

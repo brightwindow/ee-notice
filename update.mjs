@@ -86,6 +86,18 @@ try {
   failed++; out.pnu = old.pnu || [];
   console.error('부산대 실패:', e.message, e.cause?.code || '');
 }
+// 학사일정은 학교 페이지의 표를 그대로 읽는다. 실패하면 이전 일정을 유지한다.
+try {
+  const html = await get(`${PNU}/kor/CMS/Haksailjung/view.do?mCode=MN076`);
+  out.cal = [...html.matchAll(/<th class="term"[^>]*>\s*(\d{4}\.\d\d\.\d\d)\s*-\s*(\d{4}\.\d\d\.\d\d)\s*<\/th>\s*<td class="text"[^>]*>([\s\S]*?)<\/td>/g)]
+    .map(([, from, to, t]) => ({from: from.replaceAll('.', '-'), to: to.replaceAll('.', '-'), title: text(t)}));
+  if (!out.cal.length) throw new Error('일정을 하나도 읽지 못함');
+  if (JSON.stringify(out.cal) !== JSON.stringify(old.cal)) changed = true;
+  console.log('학사일정', out.cal.length + '개, 처음:', out.cal[0].from, out.cal[0].title);
+} catch (e) {
+  out.cal = old.cal || [];
+  console.error('학사일정 실패:', e.message);
+}
 if (failed === 5) { console.error('모든 게시판 실패'); process.exit(1); }
 writeFileSync(FILE, '{\n' + Object.entries(out).map(([k, v]) => `"${k}": ` + (Array.isArray(v)
   ? '[\n' + v.map(p => JSON.stringify(p)).join(',\n') + '\n]' : JSON.stringify(v))).join(',\n') + '\n}\n');

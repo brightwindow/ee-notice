@@ -39,6 +39,18 @@ function due(title, posted) {
   return {left, text: left < 0 ? '마감' : left === 0 ? '오늘 마감' : `${+m[2]}/${+m[3]} 마감`};
 }
 
+// 월별 전체 일정
+function calendar(cal) {
+  const months = new Map();
+  for (const e of cal) {
+    const k = `${e.from.slice(0, 4)}년 ${+e.from.slice(5, 7)}월`;
+    if (!months.has(k)) months.set(k, []);
+    months.get(k).push(e);
+  }
+  return [...months].map(([m, list]) => el('div', 'month', el('h3', '', m), el('ul', '', ...list.map(e =>
+    el('li', e.on ? 'on' : '', el('time', '', e.when), el('span', '', e.title), e.on || e.n <= 14 ? el('b', '', e.badge) : null)))));
+}
+
 async function loadPosts() {
   const r = await fetch(new URL('notices.json', SELF), {cache: 'no-cache'});
   if (!r.ok) throw new Error(r.status);
@@ -59,5 +71,17 @@ async function loadPosts() {
     if (p.b === 'pnu' && dup.has(k)) return false;
     dup.add(k); return true;
   }).sort((x, y) => y.day.localeCompare(x.day) || y.d.localeCompare(x.d) || y.id - x.id);
-  return {posts, updated: j.updatedAt};
+  const today = kst().slice(0, 10), days = d => Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
+  const fmt = d => `${+d.slice(5, 7)}.${+d.slice(8)}(${'일월화수목금토'[new Date(d).getUTCDay()]})`;
+  const cal = (j.cal || []).filter(e => e.to >= today).map(e => {
+    const on = e.from <= today, n = days(on ? e.to : e.from);
+    return {
+      ...e, on, n, short: e.title.replace(/^20\d\d년도\s*(\d학기\s*)?/, ''),
+      when: e.from === e.to ? fmt(e.from) : `${fmt(e.from)} ~ ${fmt(e.to)}`,
+      badge: on ? (n === 0 ? '오늘까지' : '진행 중') : n === 0 ? '오늘' : 'D-' + n,
+    };
+  });
+  // 첫 화면에는 재학생 학부 일정만, 끝나거나 시작하는 날이 가까운 순으로
+  const soon = cal.filter(e => !/신입생|\(대학원\)|\(타대생\)/.test(e.title)).sort((x, y) => x.n - y.n);
+  return {posts, cal, soon, updated: j.updatedAt};
 }

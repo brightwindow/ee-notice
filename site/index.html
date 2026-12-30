@@ -24,10 +24,12 @@
   <p id="when"></p>
 </div></header>
 <nav><div class="w" id="gnb">
-  <a href="#all">전체공지</a><a href="#sch">장학금</a><a href="#con">공모전</a><a href="#102">학부공지</a><a href="#pnu">부산대공지</a><a href="#301">취업정보</a><a href="#302">대학원공지</a><a href="#103">학과소식</a>
+  <a href="#all">전체공지</a><a href="#sch">장학금</a><a href="#con">공모전</a><a href="#cal">학사일정</a><a href="#102">학부공지</a><a href="#pnu">부산대공지</a><a href="#301">취업정보</a><a href="#302">대학원공지</a><a href="#103">학과소식</a>
 </div></nav>
 
 <main id="home">
+  <section class="w sched" id="sched" aria-label="다가오는 학사일정"></section>
+  <section class="w boxes pick" id="pick" aria-label="장학금과 공모전"></section>
   <section class="w hero" id="hero" aria-label="최신 공지">
     <div class="tabs" id="tabs"></div>
     <div class="ban" id="ban"></div>
@@ -36,7 +38,7 @@
   <section class="w quick">
     <h2>자주 찾는 메뉴</h2>
     <ul>
-      <li><a href="https://eec.pusan.ac.kr/eehome/1266/subview.do" target="_blank" rel="noopener">학사일정</a></li>
+      <li><a href="#cal">학사일정</a></li>
       <li><a href="https://eec.pusan.ac.kr/eehome/3012/subview.do" target="_blank" rel="noopener">교과과정</a></li>
       <li><a href="https://eec.pusan.ac.kr/eehome/3013/subview.do" target="_blank" rel="noopener">학칙 및 규정</a></li>
       <li><a href="https://eec.pusan.ac.kr/eehome/3007/subview.do" target="_blank" rel="noopener">교수소개</a></li>
@@ -48,12 +50,13 @@
 
 <main id="board" class="w" hidden>
   <aside><h2>공지사항</h2><div id="lnb">
-    <a href="#all">전체공지</a><a href="#sch">장학금</a><a href="#con">공모전</a><a href="#102">학부공지</a><a href="#pnu">부산대공지</a><a href="#301">취업정보</a><a href="#302">대학원공지</a><a href="#103">학과소식</a>
+    <a href="#all">전체공지</a><a href="#sch">장학금</a><a href="#con">공모전</a><a href="#cal">학사일정</a><a href="#102">학부공지</a><a href="#pnu">부산대공지</a><a href="#301">취업정보</a><a href="#302">대학원공지</a><a href="#103">학과소식</a>
   </div></aside>
   <section>
     <div class="bt"><h1 id="btitle"></h1><p id="bcount"></p></div>
-    <table><thead><tr><th class="c1">번호</th><th class="c2">구분</th><th>제목</th><th class="c3">출처</th><th class="c4">등록일</th></tr></thead><tbody id="rows"></tbody></table>
+    <table id="tbl"><thead><tr><th class="c1">번호</th><th class="c2">구분</th><th>제목</th><th class="c3">출처</th><th class="c4">등록일</th></tr></thead><tbody id="rows"></tbody></table>
     <div class="pg" id="pg"></div>
+    <div id="cal" hidden></div>
   </section>
 </main>
 

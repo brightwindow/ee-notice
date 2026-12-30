@@ -54,6 +54,20 @@ nav{border-top:1px solid #e5e5e5;border-bottom:2px solid #222}
 .boxes li time{flex:none;margin-left:auto;padding-left:10px;color:#888;font-size:13px}
 .boxes li a:hover .t,td a:hover .t{text-decoration:underline}
 .boxes small{font-size:13px;font-weight:400;color:#767676}.boxes .due{margin-left:auto}.soon h2{border-color:#d92f26;color:#d92f26}
+.sched{margin-top:24px}
+.sched .in{display:flex;border:1px solid #ddd;background:#f7f9fd}
+.sched h2{flex:none;width:132px;background:#1746c7;color:#fff;font-size:18px}.sched h2 a{display:flex;flex-direction:column;justify-content:center;height:100%;padding:0 18px}.sched small{font-size:12px;font-weight:400;margin-top:2px}
+.sched ul{flex:1;display:grid;grid-template-columns:repeat(4,1fr)}
+.sched li{padding:14px 16px;font-size:14px}.sched li+li{border-left:1px solid #e3e6ee}
+.sched li b{display:inline-block;padding:0 7px;border-radius:2px;background:#333;color:#fff;font-size:12px;line-height:20px}.sched li b.on{background:#d92f26}
+.sched li strong{display:block;margin-top:5px;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sched time{color:#666;font-size:13px}
+#cal{border-top:2px solid #222}.month{display:grid;grid-template-columns:130px 1fr;border-bottom:1px solid #ccc}
+.month h3{margin:0;padding:14px 10px;font-size:17px}.month li{display:flex;align-items:center;gap:12px;padding:11px 0}.month li+li{border-top:1px solid #f0f0f0}
+.month time{flex:none;width:176px;color:#666;font-size:14px}.month b{flex:none;margin-left:auto;padding:0 7px;border:1px solid #bbb;font-size:12px;font-weight:500;line-height:20px;color:#555}.month .on b{border-color:#d92f26;color:#d92f26}
+.pick{margin-top:16px;gap:16px}
+.pick>div{border:1px solid #ddd;border-top:3px solid #1746c7;padding:14px 20px 8px}.pick>.con{border-top-color:#f0672b}
+.pick h2{border-bottom:0;padding-bottom:6px;font-size:22px}.pick .sch h2{color:#1746c7}.pick .con h2{color:#d4500f}
+.pick li a{border-bottom:0;border-top:1px solid #f0f0f0}
 .quick{margin-top:48px}.quick h2{font-size:20px;font-weight:700;margin-bottom:12px}
 .quick ul{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid #ddd}
 .quick li+li{border-left:1px solid #ddd}
@@ -88,6 +102,10 @@ footer{margin-top:64px;border-top:1px solid #ddd;background:#f6f6f6;color:#76767
   .hero{display:block;margin-top:16px}.tabs{display:none}
   .ban{height:300px}.ban a{padding:26px 22px}.ban strong{max-width:100%;font-size:26px;margin-top:14px}.ban .word{font-size:120px;bottom:-28px}
   .boxes{grid-template-columns:minmax(0,1fr);gap:32px;margin-top:32px}.boxes li a{height:44px}
+  .sched{margin-top:14px}.sched .in{display:block}.sched h2{width:auto;font-size:15px}.sched h2 a{flex-direction:row;justify-content:space-between;align-items:center;padding:8px 14px}
+  .sched ul{display:flex;overflow-x:auto}.sched li{flex:0 0 172px;padding:9px 14px}.sched li strong{margin-top:3px}
+  .month{display:block}.month h3{padding:14px 0 6px}.month li{flex-wrap:wrap;gap:2px 10px}.month time{width:auto;font-size:13px}.month li span{order:3;width:100%}
+  .pick{margin-top:12px;gap:12px}.pick>div{padding:10px 14px 4px}.pick h2{font-size:19px}.pick li:nth-child(n+5){display:none}.pick li a{height:42px}
   .quick ul{grid-template-columns:repeat(3,1fr)}.quick li:nth-child(4){border-left:0}.quick li:nth-child(n+4){border-top:1px solid #ddd}.quick a{padding:16px 4px}
   #board{display:block;margin-top:24px}aside{display:none}.bt h1{font-size:22px}
   thead,.c1{display:none}table,tbody{display:block}
