@@ -138,7 +138,7 @@ export async function external(old = []) {
   const out = [];
   for (const p of found) {
     if (p.to < from || (p.k === 'xc' && p.to < today()) || (p.k === 'xc' && skip.some(t => similar(t, p.title) > .75)) || out.some(q => same(q, p))) continue;
-    out.push({...p, seen: first.get(p.id) || (old.length ? today() : p.posted || '')});
+    out.push({...p, seen: p.posted || (first.get(p.id) ?? (old.some(q => q.src === p.src) ? today() : ''))});
   }
   console.log('학교 밖:', log.join(' / '), '→ 장학금', out.filter(p => p.k === 'xs' && p.to >= today()).length, '모집 중, 공모전', out.filter(p => p.k === 'xc').length);
   return out.sort((a, b) => a.k.localeCompare(b.k) || a.to.localeCompare(b.to));

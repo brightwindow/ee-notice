@@ -104,7 +104,7 @@ out.ext = old.ext || []; out.extAt = old.extAt || 0;
 if (process.env.FORCE_EXT || Date.now() - out.extAt > 5.5 * 36e5 || !out.ext.some(p => p.src === '서강대 공지')) {
   out.ext = await external(old.ext);
   out.extAt = Date.now();
-  if (JSON.stringify(out.ext) !== JSON.stringify(old.ext)) changed = true;
+  changed = true; // 읽은 시각도 저장해야 다음 실행에서 또 읽지 않는다
 }
 if (failed === 5) { console.error('모든 게시판 실패'); process.exit(1); }
 writeFileSync(FILE, '{\n' + Object.entries(out).map(([k, v]) => `"${k}": ` + (Array.isArray(v)
