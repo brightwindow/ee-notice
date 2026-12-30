@@ -42,7 +42,7 @@ async function pnu(before) {
       if (!id || !date || !a) continue;
       let title = text(a);
       if (title.endsWith('...')) { // 목록에서 긴 제목이 잘린 경우
-        const head = title.slice(0, -3).trim(), old = known.get(id)?.title;
+        const head = title.slice(0, -3).replace(/&#?\w*$/, '').trim(), old = known.get(id)?.title;
         const alt = text(tr.match(/alt="'([\s\S]*?)'의 첨부파일"/)?.[1] || '');
         if (alt.startsWith(head)) title = alt;
         else if (old?.startsWith(head) && !old.endsWith('...')) title = old;

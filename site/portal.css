@@ -24,7 +24,7 @@ header .w{display:grid;grid-template-columns:1fr minmax(0,480px) 1fr;align-items
 #when{text-align:right;font-size:13px;color:#767676}
 nav{border-top:1px solid #e5e5e5;border-bottom:2px solid #222}
 #gnb{display:flex;gap:40px}
-#gnb a{padding:15px 0 14px;font-size:18px;font-weight:700}
+#gnb a,.util a{flex:none}#gnb a{padding:15px 0 14px;font-size:18px;font-weight:700}
 #gnb a:hover,#gnb a.on{color:#1746c7}
 
 .hero{display:grid;grid-template-columns:232px minmax(0,1fr);gap:12px;margin-top:24px}

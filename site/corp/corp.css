@@ -10,7 +10,7 @@ h2{font-size:clamp(30px,4.2vw,50px);line-height:1.28;font-weight:700;letter-spac
 header{position:sticky;top:0;z-index:5;background:#f4f4f4}
 header .w{display:flex;align-items:center;height:76px;gap:40px}
 .logo{font-size:23px;font-weight:400;letter-spacing:-.05em;white-space:nowrap}.logo b{font-weight:800}
-header nav{display:flex;gap:36px;margin:0 auto;font-weight:500}header nav a:hover,.site:hover{color:#2673ec}.site{font-size:15px;white-space:nowrap}
+header nav{display:flex;gap:36px;margin:0 auto;font-weight:500}header nav a{flex:none}header nav a:hover,.site:hover{color:#2673ec}.site{font-size:15px;white-space:nowrap}
 .strip{background:#19202a;color:#fff;text-align:center}
 .strip a{display:flex;justify-content:center;align-items:center;gap:20px;padding:15px 20px}
 .strip b{color:#78abff;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
