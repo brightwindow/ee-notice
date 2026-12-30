@@ -1,4 +1,5 @@
 // 학과 홈페이지 RSS를 읽어 site/notices.json을 갱신한다. 실행: node update.mjs
+import {external} from './external.mjs';
 import {readFileSync, writeFileSync, appendFileSync} from 'node:fs';
 
 const BASE = process.env.BASE || 'https://eec.pusan.ac.kr';
@@ -97,6 +98,13 @@ try {
 } catch (e) {
   out.cal = old.cal || [];
   console.error('학사일정 실패:', e.message);
+}
+// 학교 밖 사이트는 하루 네 번쯤만 읽는다
+out.ext = old.ext || []; out.extAt = old.extAt || 0;
+if (process.env.FORCE_EXT || Date.now() - out.extAt > 5.5 * 36e5) {
+  out.ext = await external(old.ext);
+  out.extAt = Date.now();
+  if (JSON.stringify(out.ext) !== JSON.stringify(old.ext)) changed = true;
 }
 if (failed === 5) { console.error('모든 게시판 실패'); process.exit(1); }
 writeFileSync(FILE, '{\n' + Object.entries(out).map(([k, v]) => `"${k}": ` + (Array.isArray(v)
