@@ -1,9 +1,7 @@
 name: 공지 갱신
 on:
   schedule:
-    - cron: '3-59/10 0-11 * * 1-5'      # 평일 한국시간 09~21시, 10분마다
-    - cron: '3-59/10 23 * * 0-4'        # 평일 08시대
-    - cron: '33 * * * *'                # 밤과 주말에는 한 시간마다
+    - cron: '33 * * * *'   # 예비용. 평소에는 아래 next 작업이 10분마다 다음 갱신을 부른다
   workflow_dispatch:
   push:
     branches: [main]
@@ -11,10 +9,13 @@ permissions:
   contents: write
   pages: write
   id-token: write
-concurrency:
-  group: pages
 jobs:
   update:
+    concurrency:
+      group: pages
+    outputs:
+      end: ${{ steps.end.outputs.at }}
+      crawl: ${{ steps.end.outputs.crawl }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -43,3 +44,31 @@ jobs:
       - id: retry
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
+      - id: end
+        if: always()
+        run: |
+          echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"
+          node -e 'const t=Date.parse(JSON.parse(require("fs").readFileSync("site/external.json","utf8")).updatedAt.replace(" ","T")+":00+09:00");console.log("crawl="+(Date.now()-t>3*36e5))' >> "$GITHUB_OUTPUT"
+
+  # wait-10min 환경의 대기 타이머(10분)가 끝나면 다음 갱신을 부른다. 기다리는 동안 서버를 쓰지 않는다.
+  next:
+    needs: update
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: wait-10min
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          began=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" -q .run_started_at)
+          from=${{ needs.update.outputs.end || '0' }}; [ "$from" = 0 ] && from=$(date -d "$began" +%s)
+          waited=$(( $(date +%s) - from )); echo "기다린 시간 ${waited}초"
+          if [ "$waited" -lt 480 ]; then echo "::error::wait-10min 대기 타이머가 걸려 있지 않아 멈춘다"; exit 1; fi
+          newest=$(gh run list --workflow update.yml --limit 1 --json databaseId -q '.[0].databaseId')
+          if [ "$newest" != "$GITHUB_RUN_ID" ]; then echo "더 새로운 갱신이 이어받는다"; exit 0; fi
+          if [ "${{ needs.update.outputs.crawl }}" = true ]; then gh workflow run crawl.yml; fi
+          gh workflow run update.yml
