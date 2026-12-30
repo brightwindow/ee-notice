@@ -1,0 +1,16 @@
+name: 공모전 게시판 찾기
+on:
+  workflow_dispatch:
+  push:
+    paths: [discover.mjs, seeds.txt]
+permissions:
+  contents: read
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: {node-version: 24}
+      - run: node discover.mjs

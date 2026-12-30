@@ -3,11 +3,11 @@ const DAY = 864e5;
 export const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const plus = n => new Date(Date.parse(today()) + n * DAY).toISOString().slice(0, 10);
 const dday = s => { const m = s.match(/D\s*([-+])\s*(\d+)/); return m ? plus(m[1] === '-' ? +m[2] : -m[2]) : null; };
-const strip = s => (s || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+export const strip = s => (s || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const UA = {'User-Agent': 'ee-notice/1.0 (+https://github.com/brightwindow/ee-notice)'};
-async function get(url, opt = {}) {
+export async function get(url, opt = {}) {
   const r = await fetch(url, {...opt, headers: {...UA, ...opt.headers}, signal: AbortSignal.timeout(30000)});
   if (!r.ok) throw new Error('HTTP ' + r.status);
   await wait(400);
@@ -55,7 +55,7 @@ let ALL = [];
 export const useCensus = l => { ALL = l || []; };
 
 // 게시판 80곳에서 "마감일이 제목에 적힌" 장학 공고만 줍는다. robots.txt가 막은 곳은 읽지 않는다.
-async function allowed(url) {
+export async function allowed(url) {
   const u = new URL(url);
   let t; try { t = await get(u.origin + '/robots.txt'); } catch { return true; }
   if (/<html|<!doctype/i.test(t)) return true;
@@ -72,7 +72,7 @@ async function allowed(url) {
   }
   return ok;
 }
-function deadline(t, now = today()) {
+export function deadline(t, now = today()) {
   const m = t.match(/(?:(?:20)?(2\d)\s*[.\/년-]\s*)?(\d{1,2})\s*[.\/월]\s*(\d{1,2})\s*일?\s*\.?\s*(?:\([월화수목금토일]\))?[^)~]{0,8}(?:마감|까지)/) || t.match(/~\s*(?:(?:20)?(2\d)\s*[.\/년-]\s*)?(\d{1,2})\s*[.\/월]\s*(\d{1,2})(?!\d)/) || t.match(/마감\s*:?\s*(?:(?:20)?(2\d)\s*[.\/년-]\s*)?(\d{1,2})\s*[.\/월]\s*(\d{1,2})(?!\d)/);
   if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return null;
   let y = m[1] ? 2000 + +m[1] : +now.slice(0, 4);
