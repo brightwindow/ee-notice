@@ -106,8 +106,8 @@ export async function boards() {
   const file = f => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
   const list = [...file('./boards.json'), ...file('./contest-boards.json')], out = [], stat = {읽음: 0, 막힘: 0, 실패: 0}, bad = [], ok = new Set(), tally = {대회글: 0, 마감모름: 0, 지남: 0, 교내용: 0};
   const contest = async (b, title, href) => {
-    title = title.replace(/\s+(작성일|등록일|조회수?|작성자|HITS?)\b.*$/i, '').replace(/\s+20\d\d[.-]\s?\d\d?[.-]\s?\d\d?\.?(\s.*)?$/, '').replace(/^(공지|일반|행사|모집|안내|대외|새글|HOT|N|\d+)\s+/, '').trim();
-    if (title.length < 9 || !CON.test(title) || DONE.test(title) || KID.test(title) || /20(1\d|2[0-5])/.test(title)) return;
+    title = title.replace(/\s+(작성일|등록일|조회수?|작성자|HITS?)\b.*$/i, '').replace(/\s+20\d\d[.-]\s?\d\d?[.-]\s?\d\d?\.?(\s.*)?$/, '').replace(/^(공지사항|공지|일반|행사|모집|안내|대외|새글|HOT|N|\d+)\s+/, '').replace(/\s+(바로가기|UPDATED|관리자|학생지원팀|다운로드).*$/, '').replace(/^과학기술정보통신부\s*주최\s*/, '').trim();
+    if (title.length < 9 || title.length > 85 || /\.(pdf|hwpx?|docx?)\b|비밀글|공유하기|페이지로 이동/.test(title) || !CON.test(title) || DONE.test(title) || KID.test(title) || /20(1\d|2[0-5])/.test(title)) return;
     if (out.some(q => q.k !== 'xs' && similar(q.title, title) > .85)) return;
     tally.대회글++;
     let to = deadline(title), body = '';
@@ -116,12 +116,12 @@ export async function boards() {
     const wrote = body.slice(Math.max(0, body.indexOf(title.slice(0, 12)))).match(/(20\d\d)\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(\d{1,2})/), day = wrote && `${wrote[1]}-${wrote[2].padStart(2, '0')}-${wrote[3].padStart(2, '0')}`;
     if (day && day < plus(-150)) { tally.지남++; return; }
     let q = 0;
-    if (!to && day && day >= plus(-35) && day <= today() && !/\.(pdf|hwpx?|docx?)|다운로드|이동합니다|바로가기$|^20\d\d학년도/.test(title)) { q = 1; to = new Date(Date.parse(day) + 45 * DAY).toISOString().slice(0, 10); tally.마감확인 = (tally.마감확인 || 0) + 1; }
+    if (!to && day && day >= plus(-35) && day <= today() && !/^20\d\d학년도|20\d\d\.\s?\d/.test(title)) { q = 1; to = new Date(Date.parse(day) + 45 * DAY).toISOString().slice(0, 10); tally.마감확인 = (tally.마감확인 || 0) + 1; }
     if (!to) { tally.마감모름++; console.log('  모름', day || '날짜없음', body.length, b.name, '|', title.slice(0, 70), '|', href.slice(0, 110)); return; }
-    if (to < today() || to > plus(300)) { tally.지남++; return; }
+    if (to < today() || to > plus(day ? 300 : 100)) { tally.지남++; return; }
     if (b.type === '대학') { const i = body.indexOf(title.slice(0, 12)), near = title + ' ' + body.slice(Math.max(0, i), Math.max(0, i) + 3500); if (!OPEN.test(near) || (INNER.test(title) && !/전국|대국민/.test(title))) { tally.교내용++; return; } }
     const clean = title.replace(/^(\s*\[[^\]]*\])+\s*/, '').replace(/\s*\(?[~∼]\s*[\d.\/월일\s()월화수목금토일:까지]+\)?\s*$/, '').replace(/\s*(참가(자|팀)?\s*)?(모집\s*)?(개최\s*)?(공고|안내|알림|홍보)(\s*및\s*홍보)?(\s*(요청|협조))?\s*$/, '').trim(), host = title.match(/^\[([^\]]{2,20})\]/)?.[1];
-    out.push({k: kind(title), id: 'g' + Buffer.from(clean).toString('base64url').slice(-16), title: (clean.length > 6 && CON.test(clean) ? clean : (CON.test(title.replace(/^\s*\[[^\]]*\]\s*/, '')) ? title.replace(/^\s*\[[^\]]*\]\s*/, '') : title.replace(/[\[\]]/g, ' ').trim())).replace(/\s+(바로가기|작성일|UPDATED|관리자|학생지원팀).*$/, '').replace(/\s*[(\[「『]\s*$/, ''), ...(q && {q}), org: b.type === '대학' ? (/공모|행사|모집|안내|공지|교외|홍보/.test(host || '') ? '' : host || '') : b.name, note: '', to, url: href || b.url, src: b.name + ' 공지', via: '게시판'});
+    out.push({k: kind(title), id: 'g' + Buffer.from(clean).toString('base64url').slice(-16), title: (clean.length > 6 && CON.test(clean) ? clean : (CON.test(title.replace(/^\s*\[[^\]]*\]\s*/, '')) ? title.replace(/^\s*\[[^\]]*\]\s*/, '') : title.replace(/[\[\]]/g, ' ').trim())).replace(/\s+(바로가기|작성일|UPDATED|관리자|학생지원팀).*$/, '').replace(/\s*개최\s*및\s*$/, '').replace(/\s*\(?\.{2,}$/, '').replace(/\s*[(\[「『]\s*$/, ''), ...(q && {q}), org: b.type === '대학' ? (/공모|행사|모집|안내|공지|교외|홍보/.test(host || '') ? '' : host || '') : b.name, note: '', to, url: href || b.url, src: b.name + ' 공지', via: '게시판'});
   };
   const one = async b => {
     try {

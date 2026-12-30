@@ -105,7 +105,7 @@ function board(key) {
   $('bcount').replaceChildren('총 ', el('em', '', String(list.length)), '건');
   $('rows').replaceChildren(...list.slice((page - 1) * PER, page * PER).map((p, i) => {
     const subject = el('td', 's', link(p, '', el('span', 't', p.t), ' ', dueMark(p), ' ', badge(p), p.ext && p.note ? el('small', 'nt', p.note) : null));
-    return el('tr', '', el('td', 'c1', String(list.length - (page - 1) * PER - i)), el('td', 'c2', CAT[p.c]), subject, el('td', 'c3', p.from), el('td', 'c4', away && !p.ext ? (p.due ? p.due.text : '원문 확인') : p.day + (p.ext && !away ? ' 마감' : '')));
+    return el('tr', '', el('td', 'c1', String(list.length - (page - 1) * PER - i)), el('td', 'c2', CAT[p.c]), subject, el('td', 'c3', p.from), el('td', 'c4', away && !p.ext ? (p.due ? p.due.text : '원문 확인') : p.due?.left > 800 ? '원문 확인' : p.day + (p.ext && !away ? ' 마감' : '')));
   }));
   if (!list.length) { const td = el('td', 'no', '검색된 공지가 없습니다.'); td.colSpan = 5; $('rows').append(el('tr', '', td)); }
   pager(pages, () => board(key));

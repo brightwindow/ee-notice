@@ -1,8 +1,6 @@
 name: 공모전 게시판 찾기
 on:
   workflow_dispatch:
-  push:
-    paths: [discover.mjs, seeds.txt]
 permissions:
   contents: read
 jobs:
