@@ -70,6 +70,25 @@ const SRC = {
     out.skip = skip;
     return out;
   },
+  // 링커리어: 페이지에 들어 있는 목록 데이터를 읽는다. 35는 과학/공학 분야, 나머지는 전체 목록에서 제목으로 고른다.
+  async '링커리어'() {
+    const out = new Map();
+    for (const [cat, max] of [['filterBy_categoryIDs=35&', 3], ['', 15]]) for (let p = 1, last = 1; p <= Math.min(last, max); p++) {
+      const h = await get(`https://linkareer.com/list/contest?${cat}filterType=CATEGORY&orderBy_direction=DESC&orderBy_field=CREATED_AT&page=${p}`);
+      const state = JSON.parse(h.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)[1]).props.pageProps.__APOLLO_STATE__;
+      const list = Object.entries(state.ROOT_QUERY).find(([k]) => k.startsWith('activities('))?.[1];
+      last = Math.ceil((list?.totalCount || 0) / 20);
+      for (const {__ref} of list?.nodes || []) {
+        const a = state[__ref];
+        if (!a?.recruitCloseAt || out.has(a.id)) continue;
+        const title = strip(a.title), sch = /장학생|장학금/.test(title);
+        if (!sch && (NOT.test(title) || (!cat && !SCI.test(title)))) continue;
+        out.set(a.id, {k: sch ? 'xs' : 'xc', id: 'l' + a.id, title, org: strip(a.organizationName), note: '',
+          to: new Date(a.recruitCloseAt + 9 * 36e5).toISOString().slice(0, 10), url: 'https://linkareer.com/activity/' + a.id});
+      }
+    }
+    return [...out.values()];
+  },
   async '올콘'() {
     const out = [], skip = [];
     for (let p = 1, last = 1; p <= Math.min(last, 12); p++) {
@@ -119,6 +138,7 @@ function same(a, b) {
   return s > .75 || (gap <= 1 && s > .4);
 }
 
+export const sources = Object.keys(SRC).join();
 export async function external(old = []) {
   const found = [], skip = [], log = [];
   for (const [src, run] of Object.entries(SRC)) {

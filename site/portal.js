@@ -54,14 +54,14 @@ function board(key) {
   const isCal = key === 'cal';
   $('tbl').hidden = $('pg').hidden = isCal; $('cal').hidden = !isCal;
   if (isCal) {
-    $('tip').hidden = true;
+    $('tip').hidden = $('go').hidden = true;
     $('btitle').textContent = TITLE.cal;
     $('bcount').textContent = '부산대학교 학사일정 기준';
     $('cal').replaceChildren(...calendar(cal));
     return;
   }
   const away = key === 'xs' || key === 'xc';
-  $('tip').hidden = key !== 'xs';
+  $('tip').hidden = key !== 'xs'; $('go').hidden = key !== '301' || !!query;
   $('dcol').textContent = away ? '마감일' : '등록일';
   const list = (key === 'all' ? posts.filter(p => query || !p.ext) : listOf(posts, key)).filter(p => (!query || p.t.toLowerCase().includes(query.toLowerCase())));
   const pages = Math.max(1, Math.ceil(list.length / PER));
