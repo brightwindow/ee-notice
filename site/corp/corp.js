@@ -8,12 +8,12 @@ function list() {
     b.onclick = () => { tab = k; shown = 10; list(); };
     return b;
   }));
-  const hit = posts.filter(p => (tab === 'all' || p.c === tab) && (!q || p.t.toLowerCase().includes(q.toLowerCase())));
+  const hit = (tab === 'all' ? posts.filter(p => q || !p.ext) : listOf(posts, tab)).filter(p => (!q || p.t.toLowerCase().includes(q.toLowerCase())));
   $('rows').replaceChildren(...hit.slice(0, shown).map(p => {
     const t = el('strong', '', p.t);
     if (p.due) t.append(el('i', p.due.left < 0 ? 'end' : '', p.due.text));
     if (p.isNew) t.append(el('i', '', '새 글'));
-    return el('li', '', link(p, '', el('span', 'k', CAT[p.c]), t, el('time', '', p.day)));
+    return el('li', '', link(p, '', el('span', 'k', CAT[p.c]), t, el('time', '', p.ext ? p.note : p.day)));
   }));
   if (!hit.length) $('rows').append(el('li', 'no', '찾는 공지가 없습니다.'));
   $('more').hidden = hit.length <= shown;
@@ -30,15 +30,15 @@ loadPosts().then(d => {
     el('time', '', e.on ? `${+e.to.slice(5, 7)}월 ${+e.to.slice(8)}일까지` : e.when))));
   $('sched').hidden = !d.soon.length;
   $('months').append(...calendar(d.cal));
-  $('duo').append(...['sch', 'con'].map(c => {
+  $('duo').append(...['xs', 'xc', 'sch', 'con'].map(c => {
     const more = el('button', '', '전체보기');
     more.type = 'button'; more.onclick = () => { tab = c; shown = 10; list(); $('list').scrollIntoView(); };
-    return el('div', c, el('h2', '', CAT[c], more), el('ul', '', ...posts.filter(p => p.c === c && !(p.due?.left < 0)).slice(0, 5)
+    return el('div', c, el('h2', '', CAT[c], more), el('ul', '', ...openOf(posts, c).slice(0, 5)
       .map(p => el('li', '', link(p, '', el('div', '', el('strong', '', p.s), el('small', '', meta(p))), p.due ? el('span', 'end', p.due.text) : null)))));
   }));
   const from = kst(30);
-  $('stat').append(...ORDER.slice(0, 6).map(b => {
-    const n = posts.filter(p => p.c === b && p.d >= from).length;
+  $('stat').append(...ORDER.slice(2, 8).map(b => {
+    const n = posts.filter(p => p.c === b && !p.ext && p.d >= from).length;
     return el('div', '', el('dt', '', CAT[b]), el('dd', '', String(n), el('small', '', '건')));
   }));
   const u = posts.find(p => p.c === '102');

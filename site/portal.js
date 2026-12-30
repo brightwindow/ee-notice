@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const PER = 15;
-const TITLE = {all: '전체공지', sch: '장학금', con: '공모전', cal: '학사일정', 102: '학부공지', pnu: '부산대공지', 301: '취업정보', 302: '대학원공지', 103: '학과소식'};
+const TITLE = {all: '전체공지', xs: '외부장학금', xc: '과학공모전', sch: '교내장학금', con: '교내공모전', cal: '학사일정', 102: '학부공지', pnu: '부산대공지', 301: '취업정보', 302: '대학원공지', 103: '학과소식'};
 let posts = [], cal = [], soonCal = [], page = 1, query = '', slide = 0, timer = 0, paused = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // 배너에는 분류마다 가장 최근 글을 하나씩 건다
@@ -31,13 +31,13 @@ function go(i) {
 
 function boxes() {
   const row = (p, last) => el('li', '', link(p, '', el('span', 't', p.t), last === 'due' ? null : badge(p), last === 'due' ? dueMark(p) : el('time', '', p.day.slice(5))));
-  const soon = posts.filter(p => p.due?.left >= 0).sort((x, y) => x.due.left - y.due.left).slice(0, 6);
-  $('pick').replaceChildren(...['sch', 'con'].map(c => {
+  const soon = posts.filter(p => !p.ext && p.due?.left >= 0).sort((x, y) => x.due.left - y.due.left).slice(0, 6);
+  $('pick').replaceChildren(...['xs', 'xc', 'sch', 'con'].map(c => {
     const more = el('a', '', '더보기 +'); more.href = '#' + c;
-    return el('div', c, el('h2', '', TITLE[c], more), el('ul', '', ...posts.filter(p => p.c === c && !(p.due?.left < 0)).slice(0, 5).map(p =>
+    return el('div', c, el('h2', '', TITLE[c], more), el('ul', '', ...openOf(posts, c).slice(0, 5).map(p =>
       el('li', '', link(p, '', el('span', 'x', el('span', 't', p.s), el('span', 'm', meta(p))), badge(p), dueMark(p))))));
   }));
-  $('boxes').replaceChildren(...(soon.length ? [el('div', 'soon', el('h2', '', '마감 임박', el('small', '', '제목에 마감일이 적힌 공지')), el('ul', '', ...soon.map(p => row(p, 'due'))))] : []), ...ORDER.slice(2).map(b => {
+  $('boxes').replaceChildren(...(soon.length ? [el('div', 'soon', el('h2', '', '마감 임박', el('small', '', '제목에 마감일이 적힌 공지')), el('ul', '', ...soon.map(p => row(p, 'due'))))] : []), ...ORDER.slice(4).map(b => {
     const more = el('a', '', '더보기 +'); more.href = '#' + b;
     return el('div', '', el('h2', '', TITLE[b], more), el('ul', '', ...posts.filter(p => p.c === b).slice(0, 6).map(p => row(p))));
   }));
@@ -59,14 +59,16 @@ function board(key) {
     $('cal').replaceChildren(...calendar(cal));
     return;
   }
-  const list = posts.filter(p => (key === 'all' || p.c === key) && (!query || p.t.toLowerCase().includes(query.toLowerCase())));
+  const away = key === 'xs' || key === 'xc';
+  $('dcol').textContent = away ? '마감일' : '등록일';
+  const list = (key === 'all' ? posts.filter(p => query || !p.ext) : listOf(posts, key)).filter(p => (!query || p.t.toLowerCase().includes(query.toLowerCase())));
   const pages = Math.max(1, Math.ceil(list.length / PER));
   page = Math.min(page, pages);
   $('btitle').textContent = query ? `'${query}' 검색결과` : TITLE[key];
   $('bcount').replaceChildren('총 ', el('em', '', String(list.length)), '건');
   $('rows').replaceChildren(...list.slice((page - 1) * PER, page * PER).map((p, i) => {
-    const subject = el('td', 's', link(p, '', el('span', 't', p.t), ' ', dueMark(p), ' ', badge(p)));
-    return el('tr', '', el('td', 'c1', String(list.length - (page - 1) * PER - i)), el('td', 'c2', CAT[p.c]), subject, el('td', 'c3', p.from), el('td', 'c4', p.day));
+    const subject = el('td', 's', link(p, '', el('span', 't', p.t), ' ', dueMark(p), ' ', badge(p), p.ext && p.note ? el('small', 'nt', p.note) : null));
+    return el('tr', '', el('td', 'c1', String(list.length - (page - 1) * PER - i)), el('td', 'c2', CAT[p.c]), subject, el('td', 'c3', p.from), el('td', 'c4', away && !p.ext ? (p.due ? p.due.text : '원문 확인') : p.day + (p.ext && !away ? ' 마감' : '')));
   }));
   if (!list.length) { const td = el('td', 'no', '검색된 공지가 없습니다.'); td.colSpan = 5; $('rows').append(el('tr', '', td)); }
   const from = Math.floor((page - 1) / 10) * 10 + 1, to = Math.min(pages, from + 9);

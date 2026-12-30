@@ -19,8 +19,8 @@ header .w{display:grid;grid-template-columns:1fr minmax(0,480px) 1fr;align-items
 #search button{border:0;background:none;padding:0 22px 0 14px;color:#1746c7;font-weight:700;cursor:pointer}
 #when{text-align:right;font-size:13px;color:#767676}
 nav{border-top:1px solid #e5e5e5;border-bottom:2px solid #222}
-#gnb{display:flex;gap:40px}
-#gnb a{flex:none}#gnb a{padding:15px 0 14px;font-size:18px;font-weight:700}
+#gnb{display:flex;gap:26px}
+#gnb a{flex:none}#gnb a{padding:15px 0 14px;font-size:17px;font-weight:700}
 #gnb a:hover,#gnb a.on{color:#1746c7}
 
 .hero{display:grid;grid-template-columns:232px minmax(0,1fr);gap:12px;margin-top:24px}
@@ -79,7 +79,7 @@ aside h2{padding:0 4px 14px;border-bottom:2px solid #222;font-size:22px}
 table{width:100%;border-collapse:collapse;border-top:2px solid #222;table-layout:fixed}
 th{padding:12px 6px;background:#fff;border-bottom:1px solid #ddd;font-weight:600;font-size:14px}
 td{padding:0 6px;height:47px;border-bottom:1px solid #eee;text-align:center;color:#666;font-size:14px}
-.c1{width:68px}.c2{width:92px}.c3{width:76px}.c4{width:108px}
+.c1{width:68px}.c2{width:92px}.c3{width:104px}td.s a{flex-wrap:wrap}.nt{flex-basis:100%;margin-top:-4px;color:#5c5c5c;font-size:13px}.c4{width:108px}
 td.s{text-align:left}td.s a{display:flex;align-items:center;gap:6px;color:#111;font-size:16px;padding:12px 0}
 td.s a:visited .t{color:#8a8a8a}
 td.no{padding:70px 0}
@@ -106,7 +106,7 @@ footer{margin-top:64px;border-top:1px solid #ddd;background:#fff;color:#666;font
   thead,.c1{display:none}table,tbody{display:block}
   tr{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;padding:13px 0;border-bottom:1px solid #eee}
   td{height:auto;padding:0;border:0;font-size:13px;width:auto;text-align:left}
-  td.s{grid-column:1/-1;grid-row:1}td.s a{display:block;padding:0;font-size:16px}td.s .n,td.s .due{display:inline-block;vertical-align:2px}
+  td.s{grid-column:1/-1;grid-row:1}td.s a{display:block;padding:0;font-size:16px}td.s .nt{display:block;margin-top:1px}td.s .n,td.s .due{display:inline-block;vertical-align:2px}
   td.c3::before,td.c4::before{content:"";display:inline-block;width:1px;height:10px;margin-right:8px;background:#d5d5d5}
   td.c2,td.c3,td.c4{width:auto}.pg{flex-wrap:wrap}td.no{grid-column:1/-1;text-align:center;padding:50px 0}
 }

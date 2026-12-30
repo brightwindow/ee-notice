@@ -101,7 +101,7 @@ try {
 }
 // 학교 밖 사이트는 하루 네 번쯤만 읽는다
 out.ext = old.ext || []; out.extAt = old.extAt || 0;
-if (process.env.FORCE_EXT || Date.now() - out.extAt > 5.5 * 36e5) {
+if (process.env.FORCE_EXT || Date.now() - out.extAt > 5.5 * 36e5 || !out.ext.some(p => p.src === '서강대 공지')) {
   out.ext = await external(old.ext);
   out.extAt = Date.now();
   if (JSON.stringify(out.ext) !== JSON.stringify(old.ext)) changed = true;
