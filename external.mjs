@@ -112,13 +112,19 @@ const SRC = {
   async '한국장학재단'() {
     const out = [], base = 'https://portal.kosaf.go.kr/CO/jspAction.do?forwardOnlyFlag=N&forwardPage=pt/sm/cstmdsgngoods/PTSMCstmDsgnGoods_10M&beanName=PTSMCstmDsgnGoodsSVC&methodName=getItgnSrchCstmDsgnGoodsList&inputVOName=kr.go.kosaf.portal.pt.sm.cstmdsgngoods.svc.PTSMCstmDsgnGoodsSVO&ignoreSession=Y&naviParam=MK,05,02,01';
     const info = new Map(ALL.map(x => [x.o + '|' + x.n, x]));
+    let cookie = '';
     for (let p = 1, more = true; more && p <= 30; p++) {
-      const h = await get(`${base}&innerFlag=Y&sorting=01&no=${p}`), t = h.slice(h.indexOf('id="tableList02"'));
+      const res = await fetch(`${base}&innerFlag=Y&sorting=01&no=${p}`, {headers: {...UA, ...(cookie && {Cookie: cookie})}, signal: AbortSignal.timeout(40000)});
+      cookie ||= res.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+      const h = await res.text(), t = h.slice(h.indexOf('id="tableList02"'));
       const rows = [...t.slice(0, t.indexOf('</table>')).matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(m => [m[1], [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => strip(x[1]))]).filter(x => x[1].length > 6);
+      if (p < 4) console.log('  장학재단', p + '쪽', res.status, h.length, rows.length + '줄', rows[0]?.[1].slice(1, 3).join(' '), rows[0]?.[1][6]);
       if (!rows.length) break;
+      more = rows.some(x => x[1][6] >= today());
+      await wait(500);
       for (const [raw, c] of rows) {
         const to = c[6].match(/\d{4}-\d\d-\d\d/)?.[0];
-        if (!to || to < today()) { more = false; continue; }
+        if (!to || to < today()) continue;
         const code = raw.match(/fn_goDtl\('(\w+)'/)?.[1];
         if (!code || c[4] !== '장학금') continue;
         const x = info.get(c[1] + '|' + c[2]) || {}, home = web(raw.match(/fn_goHome\('([^']*)'/)?.[1]);
@@ -126,21 +132,6 @@ const SRC = {
       }
     }
     return out;
-  },
-  // 서강대 장학공지: 제목이 "[교외] 재단 장학생 선발 안내(1/18 마감, 3학년, 생활비 400만원)" 형식
-  async '서강대 공지'() {
-    const q = 'pageNum=1&pageSize=200&bbsConfigFk=141&category=&introPkId=&title=&content=&username=';
-    const j = JSON.parse(await get('https://www.sogang.ac.kr/api/api/v1/mainKo/BbsData/boardList?' + q));
-    return j.data.list.filter(p => /^\[(교외|주거지원)\]/.test(p.title)).flatMap(p => {
-      const posted = p.regDate.replace(/^(\d{4})(\d\d)(\d\d).*/, '$1-$2-$3'), t = p.title.replace(/^\[[^\]]*\]\s*/, '').replace(/\*[^*]*\*\s*/g, '').trim();
-      const m = t.match(/(\d{1,2})\/(\d{1,2})\s*마감/);
-      if (!m) return [];
-      const y = +posted.slice(0, 4) + (+m[1] < +posted.slice(5, 7) - 6 ? 1 : 0);
-      const tail = t.match(/\(([^()]*마감[^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/);
-      return [{k: 'xs', id: 's' + p.pkId, title: (tail ? t.slice(0, tail.index) : t).replace(/\s*안내\s*$/, '').trim(), org: '',
-        note: tail ? tail[1].split(/,\s*/).filter(x => !/마감/.test(x)).join(', ') : '', to: `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`,
-        posted, url: 'https://www.sogang.ac.kr/ko/detail/' + p.pkId}];
-    });
   },
   async '드림스폰'() {
     const out = [];
@@ -242,7 +233,7 @@ export function similar(a, b) {
   const g = s => new Set(Array.from({length: s.length - 1}, (_, i) => s.slice(i, i + 2))), x = g(a), y = g(b);
   return 2 * [...x].filter(v => y.has(v)).length / (x.size + y.size);
 }
-const core = p => (p.org || p.title).replace(/\(재\)|\(사\)|재단법인|사단법인|㈜|\(주\)|주식회사|20\d\d(학년도|년도|년)?|제\s*\d+\s*기/g, '').trim().replace(/\s*(장학|문화|교육|학술|복지|재단|기념|육영|미래|나눔).*$/, '').replace(/\s/g, '').slice(0, 6);
+const core = p => (p.org || p.title).replace(/\(재\)|\(사\)|재단법인|사단법인|㈜|\(주\)|주식회사|20\d\d(학년도|년도|년)?|제\s*\d+\s*기/g, '').trim().replace(/\s*(장학|문화|교육|학술|복지|재단|기념|육영|미래|나눔).*$/, '').replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 6);
 const names = (p, c) => { const t = (p.title + ' ' + p.org).replace(/\s/g, ''); return c.length > 2 ? t.includes(c) : c.length === 2 && new RegExp(c + '(장학|문화|교육|학술|복지|재단|육영|미래)').test(t); };
 function same(a, b) {
   if ((a.k === 'xs') !== (b.k === 'xs')) return false;
@@ -276,7 +267,7 @@ export async function external(old = [], extra = []) {
   const from = plus(-300), first = new Map(old.map(p => [p.id, p.seen]));
   const out = [];
   for (const p of found) {
-    if (p.to < from || (p.k !== 'xs' && (p.to < today() || skip.some(t => similar(t, p.title) > .75))) || out.some(q => same(q, p))) continue;
+    if (/서강/.test(p.src) || /오디션/.test(p.title) || p.to < from || (p.k !== 'xs' && (p.to < today() || skip.some(t => similar(t, p.title) > .75))) || out.some(q => same(q, p))) continue;
     out.push({...p, seen: p.posted || (first.get(p.id) ?? (old.some(q => q.src === p.src) ? today() : ''))});
   }
   console.log('학교 밖:', log.join(' / '), '→ 장학금', out.filter(p => p.k === 'xs' && p.to >= today()).length, '모집 중, 과학공모전', out.filter(p => p.k === 'xc').length, '일반공모전', out.filter(p => p.k === 'xo').length);
